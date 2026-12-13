@@ -838,68 +838,14 @@ var winMesh = null, litMeshes = [];
     litMeshes.push(m);
   }
 })();
-/* ---------- semáforos ---------- */
+/* ---------- semáforos removidos ---------- */
 var SIG_CT = 28, SIG = { now: 0, fixed: null, mats: [] };
-var SIGCOL = [[0xff2a2a, 0x3d0c0c], [0xffc21a, 0x3d3008], [0x2bff6a, 0x07401a]];
-function sigAt(axis, t) { var a = axis === 0 ? t : (t + 14) % SIG_CT; return a < 10 ? 'G' : (a < 12.5 ? 'Y' : 'R'); }
-function lightFor(axis, i, j) { return sigAt(axis, (SIG.now + ((i + j) & 1) * 14) % SIG_CT); }
-function buildSignals() {
-  var Pm = new Mesher(), L = [], c, a, k, i, j, d, wht = C('#ffffff'), ring = C('#e9ebf2'), hous = C('#1b1d25'), pole = C('#3c3f4d');
-  for (c = 0; c < 2; c++) { L[c] = []; SIG.mats[c] = []; for (a = 0; a < 2; a++) { L[c][a] = []; SIG.mats[c][a] = []; for (k = 0; k < 3; k++) L[c][a][k] = new Mesher(); } }
-  var apps = [
-    { axis: 0, dx: -9.5, dz: 9.0, face: 1 }, { axis: 0, dx: 9.5, dz: -9.0, face: 0 },
-    { axis: 1, dx: -9.0, dz: -9.5, face: 3 }, { axis: 1, dx: 9.0, dz: 9.5, face: 2 }
-  ];
-  for (i = 0; i < NR; i++) for (j = 0; j < NR; j++) {
-    c = (i + j) & 1;
-    if (i % 3 !== 0 || j % 3 !== 0) continue; // semáforos só em cruzamentos selecionados
-    for (d = 0; d < 4; d++) {
-      var ap = apps[d], px = rc(i) + ap.dx, pz = rc(j) + ap.dz, ny = 6.8, xs = ap.face < 2;
-      var sh = xs ? -Math.sign(ap.dz) * 1.1 : -Math.sign(ap.dx) * 1.1, bx = px + (xs ? 0 : sh), bz = pz + (xs ? sh : 0), tx = xs ? 0.45 : 0.8, tz = xs ? 0.8 : 0.45;
-      Pm.box(px, 4.3, pz, 0.16, 4.3, 0.16, pole, true);
-      Pm.box((px + bx) / 2, ny + 1.4, (pz + bz) / 2, xs ? 0.08 : 0.55, 0.08, xs ? 0.55 : 0.08, pole, true);
-      Pm.box(bx, ny, bz, tx, 2.0, tz, hous, true);
-      var fx = ap.face === 1 ? bx - tx : (ap.face === 0 ? bx + tx : bx), fz = ap.face === 3 ? bz - tz : (ap.face === 2 ? bz + tz : bz);
-      var nx = ap.face === 0 ? 1 : (ap.face === 1 ? -1 : 0), nz = ap.face === 2 ? 1 : (ap.face === 3 ? -1 : 0);
-      for (k = 0; k < 3; k++) {
-        var yy = ny + 1.3 - 1.3 * k;
-        Pm.wall(ap.face, fx + nx * 0.01, yy, fz + nz * 0.01, 0.62, 0.62, ring);
-        L[c][ap.axis][k].wall(ap.face, fx + nx * 0.03, yy, fz + nz * 0.03, 0.52, 0.52, wht);
-      }
-      circles.push({ x: px, z: pz, r: 0.3 });
-    }
-  }
-  meshChunks(Pm, 160, { noCast: true });
-  for (c = 0; c < 2; c++) for (a = 0; a < 2; a++) for (k = 0; k < 3; k++) SIG.mats[c][a][k] = L[c][a][k].mesh({ basic: true, noCast: true }).material;
-}
-buildSignals();
-function updateSignals() {
-  SIG.now = SIG.fixed !== null ? SIG.fixed : (Date.now() / 1000) % SIG_CT;
-  for (var c = 0; c < 2; c++) {
-    var t = (SIG.now + c * 14) % SIG_CT;
-    for (var a = 0; a < 2; a++) {
-      var st = sigAt(a, t), on = st === 'R' ? 0 : (st === 'Y' ? 1 : 2);
-      for (var k = 0; k < 3; k++) SIG.mats[c][a][k].color.setHex(SIGCOL[k][k === on ? 0 : 1]);
-    }
-  }
-}
-var sigPrev = { x: 0, z: 0, inside: false, cool: 0 };
-function redLightRun() {
-  var was = wantedLevel;
-  if (was < 2) addWanted(1); else wantedQuiet = 0;
-  say(was === 0 ? 'Furou o sinal vermelho! A polícia está atrás de você!' : 'Furou o sinal vermelho!', 2.2);
-}
-function updateRedLight(dt) {
-  sigPrev.cool = Math.max(0, sigPrev.cool - dt);
-  if (!G.started || arrest.active || !G.mounted) { sigPrev.inside = false; sigPrev.x = B.x; sigPrev.z = B.z; return; }
-  var i = Math.round(B.x / BP) + RZ, j = Math.round(B.z / BP) + RZ, inside = false;
-  if (i >= 0 && j >= 0 && i < NR && j < NR) inside = Math.abs(B.x - rc(i)) < 7 && Math.abs(B.z - rc(j)) < 7;
-  if (inside && !sigPrev.inside && sigPrev.cool <= 0 && B.speed > 4 && !B.reverse) {
-    var mx = B.x - sigPrev.x, mz = B.z - sigPrev.z, axis = Math.abs(mx) >= Math.abs(mz) ? 0 : 1;
-    if (lightFor(axis, i, j) === 'R') { sigPrev.cool = 6; redLightRun(); }
-  }
-  sigPrev.inside = inside; sigPrev.x = B.x; sigPrev.z = B.z;
-}
+function sigAt() { return 'G'; }
+function lightFor() { return 'G'; }
+function buildSignals() {}
+function updateSignals() {}
+function redLightRun() {}
+function updateRedLight() {}
 var lastDist = '';
 function updateDistrict() {
   if (!G.started) return;
