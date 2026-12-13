@@ -533,7 +533,7 @@ function buildDelegaciaDetails(lcx, lcz, hx, hz, h) {
 function buildCoreBlock(bi, bj) {
   var M = new Mesher(), cx = bc(bi), cz = bc(bj), r = rng(1000 + (bi - 2) * 31 + (bj - 2) * 17);
   var park = KIND[bi][bj] === 'park', sx, sz, s, k;
-  M.box(cx, 0.04, cz, 30, 0.04, 30, C(park ? '#7fd35a' : '#e3e4ea'), true);
+  M.box(cx, 0.04, cz, 30, 0.04, 30, C(park ? '#7fd35a' : '#b6a28c'), true);
   if (park) {
     if (!(bi === 3 && bj === 4)) for (k = 0; k < 16; k++) addTree(M, cx + rnd(-24, 24), cz + rnd(-24, 24), r);
   } else {
