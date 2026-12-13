@@ -1901,15 +1901,13 @@ function updatePolice(dt) {
     if (G.started && wantedLevel > 0 && !G.mounted && dist > 9 && dist < 34) {
       if (!u.officer) {
         u.officer=makePerson('#173b78','#b87952','#e5e7eb',null,'male');
-        var pg=new THREE.Group();addBox(pg,mat('#252525'),0.15,0.12,0.52,0,0,0);pg.position.set(0.34,1.25,0.2);u.officer.body.add(pg);
         u.officer.g.position.set(u.g.position.x+2.2,0,u.g.position.z);scene.add(u.officer.g);shade(u.officer.g);u.officerCd=0.7;u.dismounted=true;
       }
       if(u.dismounted){
         var ox=u.officer.g.position.x,oz=u.officer.g.position.z,od=Math.hypot(tx-ox,tz-oz),step=Math.min(Math.max(0,od-8),5.2*dt);
         if(od>8){u.officer.g.position.x+=(tx-ox)/(od||1)*step;u.officer.g.position.z+=(tz-oz)/(od||1)*step;}
         u.officer.g.rotation.y=Math.atan2(tx-u.officer.g.position.x,tz-u.officer.g.position.z);
-        u.officerCd-=dt;
-        if(od<27&&u.officerCd<=0){u.officerCd=1.25;combatTracer(u.officer.g.position.x,u.officer.g.position.z,tx,tz,0x60a5fa);hurt(5,Math.sin(u.officer.g.rotation.y),Math.cos(u.officer.g.rotation.y),3);}
+
       }
     } else if (u.dismounted && (G.mounted || dist>=42 || wantedLevel===0)) {
       scene.remove(u.officer.g);u.officer=null;u.dismounted=false;
@@ -3005,10 +3003,7 @@ function updateGameAudio(dt) {
 }
 
 /* ---------- facções, tiroteios e loja de armas ---------- */
-function combatTracer(x1,z1,x2,z2,color){
- var geo=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(x1,1.45,z1),new THREE.Vector3(x2,1.35,z2)]),line=new THREE.Line(geo,new THREE.LineBasicMaterial({color:color||0xffd166,transparent:true,opacity:0.9}));
- scene.add(line);setTimeout(function(){scene.remove(line);geo.dispose();line.material.dispose();},110);
-}
+
 var prev = performance.now();
 function frame(now) {
   var dt = Math.min(0.05, (now - prev) / 1000); prev = now; T += dt;
