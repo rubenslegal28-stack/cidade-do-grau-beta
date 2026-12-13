@@ -2102,6 +2102,13 @@ function drawMini() {
   q = pt(DELEGACIA.tx, DELEGACIA.tz);
   q[0] = clamp(q[0], 7, MS - 7); q[1] = clamp(q[1], 7, MS - 7);
   g.fillStyle = '#2589ff'; g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.arc(q[0], q[1], 4.5, 0, 7); g.fill(); g.stroke();
+  /* Vendinha de armas: marcador vermelho no minimapa. */
+  q = pt(LM[0].tx, LM[0].tz);
+  if (q[0] > 5 && q[0] < MS - 5 && q[1] > 5 && q[1] < MS - 5) {
+    g.fillStyle = '#e53935'; g.strokeStyle = '#fff'; g.lineWidth = 2;
+    g.beginPath(); g.arc(q[0], q[1], 6, 0, Math.PI * 2); g.fill(); g.stroke();
+    g.fillStyle = '#fff'; g.font = 'bold 9px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('A', q[0], q[1] + 0.5);
+  }
   /* Marcador da praia removido. */
   q = pt(266,38); if(q[0]>4&&q[0]<MS-4&&q[1]>4&&q[1]<MS-4){g.fillStyle='#d83cff';g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.arc(q[0],q[1],6,0,7);g.fill();g.stroke();g.font='10px Arial';g.textAlign='center';g.fillText('🏘️',q[0],q[1]-8);}
   if (!G.mounted) { q = pt(B.x, B.z); g.fillStyle = '#3df0ff'; g.beginPath(); g.arc(q[0], q[1], 4, 0, 7); g.fill(); }
@@ -2141,7 +2148,7 @@ function drawMini() {
    c.font='bold 13px Arial';c.textBaseline='alphabetic';c.lineWidth=3;c.strokeStyle='#111';c.strokeText(label,px,py-16);c.fillStyle='#fff';c.fillText(label,px,py-16);
   }
   FACTIONS.forEach(function(f){pin(f.x,f.z,f.id,'⚑',f.hex);});
-  var icons={'Padaria':'🥖','Mercado':'🛒','Pizzaria':'🍕','Oficina':'🛠️','Casa Luxo':'🏡','Shopping':'🛍️','Delegacia':'🚓','Hospital':'🏥','Escola':'🏫'};
+  var icons={'Vendinha de Armas':'🔫','Mercado':'🛒','Pizzaria':'🍕','Oficina':'🛠️','Casa Luxo':'🏡','Shopping':'🛍️','Delegacia':'🚓','Hospital':'🏥','Escola':'🏫'};
   LM.forEach(function(l){pin(l.tx,l.tz,l.name,icons[l.name]||'📍',l.col);});
   /* Marcador da praia removido do mapa ampliado. */pin(266,38,'Favela de teste','🏘️','#b52bd6');pin(HOME.gx,HOME.gz,'Sua casa','🏠','#159fca');
   pin(G.mounted?B.x:P.x,G.mounted?B.z:P.z,'VOCÊ','🛵','#08bcd4');
