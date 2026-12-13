@@ -186,7 +186,7 @@ body {
       <div class="ptop"><svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.2"/><path d="M11 18.5h2"/></svg><span>Cidade do Grau</span></div>
       <div class="tiles">
         <button class="tile t-veh" type="button" data-v="veh"><svg viewBox="0 0 24 24"><circle cx="6" cy="16" r="3.4"/><circle cx="18" cy="16" r="3.4"/><path d="M6 16l4-7h4l4 7M10 9L9 6.5H7M14 9l1 3"/></svg>Veículos</button><button class="tile t-hou" type="button" data-v="houses"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7M5 10v10h14V10M10 20v-6h4v6"/></svg>Casas</button><button class="tile t-job" type="button" data-v="jobs"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5h6v2M3 13h18"/></svg>Trabalhos</button><button class="tile t-ban wide" type="button" data-v="bank"><svg viewBox="0 0 24 24"><path d="M3 9l9-5 9 5M5 10v8M9 10v8M15 10v8M19 10v8M3 20h18"/></svg>Banco</button><button class="tile t-ran wide" type="button" data-v="rank"><svg viewBox="0 0 24 24"><path d="M8 4h8v6a4 4 0 0 1-8 0zM8 6H4v2a4 4 0 0 0 4 4M16 6h4v2a4 4 0 0 1-4 4M12 14v4M8 20h8"/></svg>Ranking</button>
-      <button class="tile wide" style="background:#8b2635" type="button" data-v="weapons">Armas</button></div>
+      </div>
       <div class="mini2"><button type="button" data-p="cfg">Config</button><button type="button" class="danger2" id="bReset" data-p="reset">Resetar save</button></div>
       <div class="mini2"><button type="button" data-p="online">Jogadores online</button><button type="button" data-p="rename">Trocar apelido</button></div>
       <div class="mini2"><button type="button" data-p="intro">Intro</button><button type="button" data-p="close">Fechar</button></div>
@@ -207,7 +207,6 @@ body {
     </div>
     <button class="btn" id="bGar" type="button" hidden>GARAGEM</button>
     <button class="btn" id="bSleep" type="button" hidden>DORMIR</button>
-    <button class="btn" id="bWeaponShop" type="button" hidden style="position:absolute;left:18px;bottom:112px;background:#b91c1c;width:82px;height:68px;font-size:.62rem">VENDINHA</button>
     <button class="btn" id="bView" type="button" style="position:absolute;right:14px;top:76px;z-index:35;background:#243b53;width:104px;height:44px;font-size:.62rem">1ª PESSOA</button>
     <div id="fade"></div>
     <div class="panel" id="panel" hidden>
@@ -394,7 +393,6 @@ var AVENUES = [1, 9];
 function isAvenue(k) { return AVENUES.indexOf(k) >= 0; }
 var boxes = [], circles = [];
 var LM = [
-  { name: 'Vendinha de Armas', bi: 8, bj: 6, sx: -1, sz: -1, col: '#d9483b' },
   { name: 'Oficina', bi: 6, bj: 4, sx: 1, sz: 1, col: '#6c8cff' },
   { name: 'Casa Luxo', bi: 3, bj: 6, sx: 1, sz: -1, col: '#b47cff' },
   { name: 'Pizzaria', bi: 7, bj: 3, sx: -1, sz: 1, col: '#ff5d73' },
@@ -404,7 +402,7 @@ var LM = [
   { name: 'Escola', bi: 1, bj: 3, sx: -1, sz: 1, col: '#ffd23f' }
 ];
 LM.forEach(function (l) { l.tx = bc(l.bi) + l.sx * 13.5; l.tz = bc(l.bj) + l.sz * 27.6; l.cx = bc(l.bi) + l.sx * 13.5; l.cz = bc(l.bj) + l.sz * 13.5; });
-var DELEGACIA = LM[5];
+var DELEGACIA = LM.filter(function(l){return l.name==='Delegacia';})[0];
 /* bairros: o centro é o mapa original; o resto da cidade cresce ao redor */
 function districtOf(bi, bj) {
   if (bi >= 2 && bi <= 7 && bj >= 2 && bj <= 7) return 'centro';
@@ -1070,14 +1068,14 @@ function makeCar(kind) {
 /* ---------- estado ---------- */
 var SAVE_KEY = 'cidade-do-grau-v1', savedMi = 0;
 var G = { money: 0, hp: 100, coins: 0, wd: 0, mounted: false, hour: 10.13, started: false, hitCd: 0, wallCd: 0, mult: 1, greenT: 0, armed: false,
-  owned: ['cg160'], bike: 'cg160', helmet: true, weapons: [], weapon: '', done: 0, panel: false, phone: false, sleeping: false,
+  owned: ['cg160'], bike: 'cg160', helmet: true, done: 0, panel: false, phone: false, sleeping: false,
   bank: 0, bestWd: 0, runWd: 0, bestMult: 1, crashT: 0, q: 'high', shadows: true, sens: 1 };
 (function () {
   try {
     var s = JSON.parse(localStorage.getItem(SAVE_KEY));
     if (!s) return;
     G.money = Math.max(0, +s.m || 0); G.coins = Math.max(0, +s.c || 0); G.done = Math.max(0, +s.d || 0); savedMi = 0; 
-    G.helmet = s.h !== false; G.weapons = Array.isArray(s.wp) ? s.wp.filter(function(id){return ['g17','m9','mp5','akm'].indexOf(id)>=0;}) : []; G.weapon = G.weapons.indexOf(s.wpn)>=0 ? s.wpn : (G.weapons[0] || '');
+    G.helmet = s.h !== false;
     G.bank = Math.max(0, +s.k || 0); G.bestWd = Math.max(0, +s.w || 0); G.bestMult = Math.max(1, +s.u || 1);
     if (s.q === 'high' || s.q === 'mid' || s.q === 'low') G.q = s.q;
     G.shadows = s.s !== false; G.sens = [0.6, 1, 1.6].indexOf(+s.v) >= 0 ? +s.v : 1;
@@ -1087,7 +1085,7 @@ var G = { money: 0, hp: 100, coins: 0, wd: 0, mounted: false, hour: 10.13, start
   } catch (e) {}
 })();
 function save() {
-  try { localStorage.setItem(SAVE_KEY, JSON.stringify({ m: Math.floor(G.money), c: G.coins, o: G.owned, b: G.bike, d: G.done, i: 0, h: G.helmet, k: Math.floor(G.bank), w: Math.floor(G.bestWd), u: G.bestMult, q: G.q, s: G.shadows, v: G.sens, wp: G.weapons, wpn: G.weapon })); } catch (e) {}
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify({ m: Math.floor(G.money), c: G.coins, o: G.owned, b: G.bike, d: G.done, i: 0, h: G.helmet, k: Math.floor(G.bank), w: Math.floor(G.bestWd), u: G.bestMult, q: G.q, s: G.shadows, v: G.sens })); } catch (e) {}
 }
 
 /* ---------- polícia e histórinha da delegacia ---------- */
@@ -1280,7 +1278,7 @@ function updateArrestStory(dt) {
 
 var P = { x: 24, z: 11, h: 0, y: 0, vy: 0, anim: 0, speed: 0 };
 var CAM = { yaw: 0, pitch: 0.38, drag: 0 };
-var cameraMode='third', shopVendor=null, shopDoor=null;
+var cameraMode='third';
 var T = 0;
 
 /* ---------- trânsito ---------- */
@@ -2014,14 +2012,6 @@ function drawMini() {
   q = pt(DELEGACIA.tx, DELEGACIA.tz);
   q[0] = clamp(q[0], 7, MS - 7); q[1] = clamp(q[1], 7, MS - 7);
   g.fillStyle = '#2589ff'; g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.arc(q[0], q[1], 4.5, 0, 7); g.fill(); g.stroke();
-  /* Vendinha de armas: marcador vermelho no minimapa. */
-  q = pt(LM[0].tx, LM[0].tz);
-  if (q[0] > 5 && q[0] < MS - 5 && q[1] > 5 && q[1] < MS - 5) {
-    g.fillStyle = '#e53935'; g.strokeStyle = '#fff'; g.lineWidth = 2;
-    g.beginPath(); g.arc(q[0], q[1], 6, 0, Math.PI * 2); g.fill(); g.stroke();
-    g.fillStyle = '#fff'; g.font = 'bold 9px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('A', q[0], q[1] + 0.5);
-  }
-    q = pt(266,38); if(q[0]>4&&q[0]<MS-4&&q[1]>4&&q[1]<MS-4){g.fillStyle='#d83cff';g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.arc(q[0],q[1],6,0,7);g.fill();g.stroke();g.font='10px Arial';g.textAlign='center';g.fillText('🏘️',q[0],q[1]-8);}
   if (!G.mounted) { q = pt(B.x, B.z); g.fillStyle = '#3df0ff'; g.beginPath(); g.arc(q[0], q[1], 4, 0, 7); g.fill(); }
   if (cur && cur.m.type === 'goto') {
     var l = LM[cur.m.lm]; q = pt(l.tx, l.tz);
@@ -2045,7 +2035,7 @@ function drawMini() {
  var head=document.createElement('div');head.style.cssText='width:min(96vw,760px);display:flex;justify-content:space-between;align-items:center;font-weight:bold;font-size:18px';head.innerHTML='<span>🗺️ MAPA DA CIDADE</span>';
  var close=document.createElement('button');close.type='button';close.textContent='FECHAR ✕';close.style.cssText='border:0;border-radius:10px;padding:11px 16px;background:#e34b54;color:white;font-weight:bold;font-size:15px';close.onclick=function(){wrap.style.display='none';};head.appendChild(close);
  var cv=document.createElement('canvas');cv.width=760;cv.height=760;cv.style.cssText='width:min(94vw,calc(100vh - 115px));height:min(94vw,calc(100vh - 115px));max-width:760px;max-height:760px;object-fit:contain;border:2px solid white;border-radius:12px;background:#263447;touch-action:pan-y';
- var legend=document.createElement('div');legend.style.cssText='width:min(96vw,760px);font-size:13px;line-height:1.55;text-align:center';legend.textContent='🥖 Padaria • 🛒 Mercado • 🍕 Pizzaria • 🏖️ Praia • 🏠 Casa • 🚓 Delegacia • 🏥 Hospital • 🛠️ Oficina';
+ var legend=document.createElement('div');legend.style.cssText='width:min(96vw,760px);font-size:13px;line-height:1.55;text-align:center';legend.textContent='🛒 Mercado • 🍕 Pizzaria • 🏠 Casa • 🚓 Delegacia • 🏥 Hospital • 🛠️ Oficina • 🏫 Escola';
  wrap.appendChild(head);wrap.appendChild(cv);wrap.appendChild(legend);stage.appendChild(wrap);
  function drawBig(){
   var c=cv.getContext('2d'),w=cv.width,h=cv.height,minX=-HALF,maxX=HALF,minZ=-HALF,maxZ=HALF,scaleX=w/(maxX-minX),scaleZ=h/(maxZ-minZ);
@@ -2059,7 +2049,7 @@ function drawMini() {
    c.font='bold 13px Arial';c.textBaseline='alphabetic';c.lineWidth=3;c.strokeStyle='#111';c.strokeText(label,px,py-16);c.fillStyle='#fff';c.fillText(label,px,py-16);
   }
   
-  var icons={'Vendinha de Armas':'🔫','Mercado':'🛒','Pizzaria':'🍕','Oficina':'🛠️','Casa Luxo':'🏡','Shopping':'🛍️','Delegacia':'🚓','Hospital':'🏥','Escola':'🏫'};
+  var icons={'Mercado':'🛒','Pizzaria':'🍕','Oficina':'🛠️','Casa Luxo':'🏡','Shopping':'🛍️','Delegacia':'🚓','Hospital':'🏥','Escola':'🏫'};
   LM.forEach(function(l){pin(l.tx,l.tz,l.name,icons[l.name]||'📍',l.col);});
     pin(G.mounted?B.x:P.x,G.mounted?B.z:P.z,'VOCÊ','🛵','#08bcd4');
  }
@@ -2131,7 +2121,7 @@ function jy() { return clamp(IN.jy + IN.ky, -1, 1); }
 var elPanel = $('panel'), elList = $('plist'), elTitle = $('ptitle'), elBack = $('pback'), bGar = $('bGar'), bHelm = $('bHelm');
 var elPhone = $('phone'), bPhone = $('bPhone'), bReset = $('bReset'), resetTimer = 0;
 var VIEW = '', FROM = '';
-var VTITLE = { veh: 'Veículos', houses: 'Casas', jobs: 'Trabalhos', bank: 'Banco', rank: 'Ranking', cfg: 'Config', online: 'Online', weapons: 'Loja de armas' };
+var VTITLE = { veh: 'Veículos', houses: 'Casas', jobs: 'Trabalhos', bank: 'Banco', rank: 'Ranking', cfg: 'Config', online: 'Online' };
 var QNAME = { high: 'Alta', mid: 'Média', low: 'Baixa' }, SNAME = { 0.6: 'Baixa', 1: 'Média', 1.6: 'Alta' };
 function nearGarage() { return !G.mounted && Math.hypot(P.x - HOME.dx, P.z - HOME.dz) < 12; }
 function helmLabel() { bHelm.textContent = 'Capacete: ' + (G.helmet ? 'ligado' : 'desligado'); bHelm.setAttribute('aria-pressed', G.helmet ? 'true' : 'false'); }
@@ -2181,12 +2171,6 @@ function viewVeh() {
 function viewHouses() { return row('#ffd23f', 'Minha casa', 'Casa com garagem para a sua moto', pbtn('IR PARA CASA', 'home')); }
 function viewJobs() { return note('Explore a cidade, faça manobras, complete atividades e melhore sua moto.'); }
 
-function viewWeapons() {
-  var catalog=[['g17','Glock 17','Pistola',850,'#64748b'],['m9','Beretta M9','Pistola',950,'#94a3b8'],['rev','Smith & Wesson Model 10','Revólver',1100,'#78716c'],['mp5','Heckler & Koch MP5','Submetralhadora',2200,'#475569'],['uzi','IMI Uzi','Submetralhadora',2450,'#52525b'],['akm','AKM','Fuzil',3000,'#a16207'],['m4','Colt M4A1','Fuzil',3900,'#166534'],['shotgun','Remington 870','Escopeta',2800,'#92400e'],['sniper','Remington 700','Rifle de precisão',5200,'#0f766e']],h=note('Armas disponíveis na vendinha. Modelos e desempenho adaptados ao jogo.');
-  catalog.forEach(function(w){var owned=G.weapons.indexOf(w[0])>=0,cur=G.weapon===w[0],btn=owned?(cur?'<button class="pb eq" disabled>EQUIPADA</button>':pbtn('EQUIPAR','equipWeapon',w[0])):pbtn('COMPRAR','buyWeapon',w[0],Math.floor(G.money)<w[3]);h+=row(w[4],w[1],w[2]+' • '+w[3]+' moedas',btn);});
-  h+=row('#dc2626','Arma atual',G.weapon?catalog.filter(function(w){return w[0]===G.weapon;})[0][1]:'Nenhuma',pbtn('GUARDAR','holster'));
-  h+=note('Aperte F ou toque em ATIRAR para usar a arma equipada.');return h;
-}
 function viewBank() {
   var w = Math.floor(G.money), b = Math.floor(G.bank);
   return row('#ffc83d', 'Carteira', w + ' moedas', '') + row('#25a05a', 'Banco', b + ' moedas', '') +
@@ -2203,7 +2187,7 @@ function viewCfg() {
     note('Se o jogo ficar pesado no seu aparelho, use a qualidade Média ou Baixa.');
 }
 function renderPanel() {
-  var f = { veh: viewVeh, houses: viewHouses, jobs: viewJobs, bank: viewBank, rank: viewRank, cfg: viewCfg, online: viewOnline, weapons: viewWeapons }[VIEW];
+  var f = { veh: viewVeh, houses: viewHouses, jobs: viewJobs, bank: viewBank, rank: viewRank, cfg: viewCfg, online: viewOnline }[VIEW];
   elTitle.textContent = VTITLE[VIEW] || '';
   elBack.hidden = FROM !== 'phone';
   elList.innerHTML = f ? f() : '';
@@ -2226,7 +2210,7 @@ function resetSave() {
   try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
   if (G.mounted) dismount(true);
   G.money = 0; G.bank = 0; G.coins = 0; G.done = 0; G.owned = ['cg160']; G.helmet = true; G.bestWd = 0; G.bestMult = 1; G.wd = 0; G.runWd = 0;
-  G.weapons=[]; G.weapon=''; setBike('cg160'); pl.setHelmet(true); helmLabel(); netProfile();
+  setBike('cg160'); pl.setHelmet(true); helmLabel(); netProfile();
   P.x = 24; P.z = 11; P.h = 0; CAM.yaw = 0; G.hp = 100;
   startMission(); lastMis = '';
   togglePhone(false); say('Progresso apagado', 1.6); save();
@@ -2239,9 +2223,6 @@ elPanel.addEventListener('click', function (e) {
   else if (a === 'back') { closePanel(); togglePhone(true); }
   else if (a === 'helmet') toggleHelmet();
   else if (a === 'equip' && G.owned.indexOf(id) >= 0) { setBike(id); save(); renderPanel(); }
-  else if (a === 'buyWeapon') { var catalogPrice={g17:850,m9:950,mp5:2200,akm:3000},price=catalogPrice[id]; if(price&&G.weapons.indexOf(id)<0&&Math.floor(G.money)>=price){G.money-=price;G.weapons.push(id);G.weapon=id;save();renderPanel();say('ARMA COMPRADA E EQUIPADA',1.8);} }
-  else if (a === 'equipWeapon' && G.weapons.indexOf(id)>=0) {G.weapon=id;save();renderPanel();}
-  else if (a === 'holster') {G.weapon='';save();renderPanel();}
   else if (a === 'buy') {
     s = findBike(id);
     if (G.owned.indexOf(id) < 0 && G.done >= s.need && Math.floor(G.money) >= s.price) {
@@ -2436,14 +2417,8 @@ function updateHud() {
   if (bSleep.hidden === showSl) bSleep.hidden = !showSl;
   var showGar = G.started && !G.panel && !G.sleeping && !arrest.active && nearGarage();
   if (bGar.hidden === showGar) bGar.hidden = !showGar;
-  var shopBuy=nearShopCounter();
-  var showWeaponShop=G.started&&!G.panel&&!arrest.active&&shopBuy;
-  if(bWeaponShop.hidden===showWeaponShop)bWeaponShop.hidden=!showWeaponShop;
-  if(showWeaponShop)bWeaponShop.textContent='COMPRAR';
   var hp = Math.ceil(G.hp);
   if (hp !== lastHp) { $('hp').textContent = hp; $('hpbar').style.width = hp + '%'; lastHp = hp; }
-  var showShoot=G.started&&!G.panel&&!arrest.active&&!G.mounted&&!!G.weapon;
-  if(shootButton.style.display!==(showShoot?'block':'none'))shootButton.style.display=showShoot?'block':'none';
   var showAct = G.started && !arrest.active && (G.mounted ? B.speed < 12 : nearBike());
   if (bAct.hidden === showAct) bAct.hidden = !showAct;
   bAct.textContent = G.mounted ? 'DESCER' : 'MONTAR';
@@ -2451,7 +2426,6 @@ function updateHud() {
   if (arrest.active) hint = 'Acompanhe a ocorrência até a Delegacia...';
   else if (G.started && bed && !nightNow()) hint = 'Só dá para dormir à noite';
   else if (showSl) hint = 'Toque em DORMIR (ou tecla Z) para dormir até de manhã';
-  else if (showWeaponShop) hint = 'Toque em COMPRAR para escolher suas armas.';
   else if (G.started && !G.mounted && nearBike()) hint = 'Toque em MONTAR (ou tecla E) para subir na moto';
   else if (G.started && !G.mounted && nearGarage() && !G.panel) hint = 'Toque em GARAGEM para trocar de moto ou de capacete';
   else if (G.started && G.mounted && !G.armed && B.speed > 8) hint = 'Segure GRAU para empinar';
@@ -2490,16 +2464,7 @@ document.addEventListener('fullscreenchange', fsSync); document.addEventListener
 window.addEventListener('keydown', function (e) { if (e.code === 'KeyF') toggleFs(); else if (e.code === 'Escape' && fillMode) { fillMode = false; fsSync(); } });
 
 /* ---------- casa: porta, luz interna e sono ---------- */
-var homeDoorAng = 0, sleepT = 0, sleepBed = null, elFade = $('fade'), bSleep = $('bSleep'), bWeaponShop=$('bWeaponShop');
-function shopLocation(){var w=LM.filter(function(l){return l.name==='Vendinha de Armas';})[0];return w||{cx:252.5,cz:100.5};}
-function weaponShopInside(){var w=shopLocation();return !G.mounted&&P.x>w.cx-7.5&&P.x<w.cx+7.5&&P.z>w.cz-7.2&&P.z<w.cz+7.5;}
-function nearWeaponShop(){var w=shopLocation();return !G.mounted&&Math.hypot(P.x-w.cx,P.z-(w.cz-8.2))<4.2;}
-function nearShopDoor(){return !G.mounted&&!weaponShopInside()&&nearWeaponShop();}
-function nearShopCounter(){var w=shopLocation();return weaponShopInside()&&Math.hypot(P.x-w.cx,P.z-(w.cz-0.2))<4.2;}
-function useWeaponShop(){if(nearShopCounter())openPanel('weapons','world');}
-function updateShopDoor(dt){if(!shopDoor)return;var w=shopLocation(),px=G.mounted?B.x:P.x,pz=G.mounted?B.z:P.z,open=!G.mounted&&Math.hypot(px-w.cx,pz-(w.cz-8.2))<3.4;shopDoor.rotation.y+=( (open?-Math.PI/2:0)-shopDoor.rotation.y)*Math.min(1,dt*7);}
-var shopVendorDir=1,shopVendorWait=0;
-function updateShopVendor(dt){if(!shopVendor||!shopVendor.g)return;var w=shopLocation(),z=w.cz+4.2,x=w.cx+shopVendorDir*2.35,dx=x-shopVendor.g.position.x,dz=z-shopVendor.g.position.z,d=Math.hypot(dx,dz);if(shopVendorWait>0){shopVendorWait-=dt;animatePerson(shopVendor,0,dt,false);return;}if(d<0.12){shopVendorDir*=-1;shopVendorWait=0.45;animatePerson(shopVendor,0,dt,false);return;}var step=Math.min(d,1.15*dt);shopVendor.g.position.x+=dx/d*step;shopVendor.g.position.z+=dz/d*step;shopVendor.g.rotation.y=Math.atan2(dx,dz);animatePerson(shopVendor,1.15,dt,false);}
+var homeDoorAng = 0, sleepT = 0, sleepBed = null, elFade = $('fade'), bSleep = $('bSleep');
 function inHouse(x, z) { return x > 11 && x < 27 && z > 14 && z < 26; }
 function nightNow() { return lumAt(G.hour) < 0.15; }
 function nearBed() {
@@ -2797,16 +2762,6 @@ function netConnect() {
     box.scrollTop = box.scrollHeight;
   });
   sock.on('snap', netSnap);
-  sock.on('pvp:state', function(m){
-    if(!m)return;
-    if(Number(m.id)===Number(NET.id)){
-      if(m.damage>0&&G.started){hurt(m.damage,0,0,0);say('VOCÊ FOI ATINGIDO POR OUTRO JOGADOR!',1.2);}
-      if(m.hp<=0)say('VOCÊ FOI DERROTADO! VOLTANDO EM 5 SEGUNDOS...',2.5);
-      return;
-    }
-    var r=REMOTE[m.id];if(r){r.hp=m.hp;r.dead=!!m.dead;r.pp.g.visible=!r.dead&&r.seen;if(r.dead)r.label.visible=false;}
-  });
-  sock.on('pvp:respawn',function(){G.hp=100;$('hp').textContent='100';$('hpbar').style.width='100%';say('VOCÊ VOLTOU AO COMBATE!',2);});
 }
 function chatSetOpen(open) {
   $('chatPanel').hidden = !open;
@@ -3030,61 +2985,19 @@ function updateAmbulance(dt) {
   g.visible=false;a.active=false;a.phase='idle';a.victim=null;
  }
 }
-var npcVoiceTimer=2.5;
-var npcVoiceLines=['E aí, beleza?','Tá sabendo da novidade?','Hoje a cidade tá movimentada.','Bora dar uma volta?','Cuidado com essa moto!','Rapaz, que calor hoje.','Você viu aquilo ali?','Depois a gente se fala.','Tudo certo por aqui?','Vamos ficar por aqui mesmo.','Que movimento é esse hoje?','Olha a moto passando!','Vou ali e já volto.','Rapaz, tô com fome.','Você mora por aqui?','Essa praia tá cheia hoje.','Bora dar um rolê?','Fica esperto no trânsito!','Que dia bonito, hein?','Até mais, parceiro!'];
-function speakNearbyNpc(distance, gender){
-  if(!window.speechSynthesis||!window.SpeechSynthesisUtterance||distance>4.5||window.speechSynthesis.speaking)return;
-  gender=gender||'male';
-  var msg=new SpeechSynthesisUtterance(pick(npcVoiceLines));msg.lang='pt-BR';
-  msg.rate=gender==='female'?rnd(0.91,1.01):rnd(0.88,0.97);
-  msg.pitch=gender==='female'?rnd(1.12,1.28):rnd(0.62,0.78);
-  msg.volume=clamp(1-distance/5.2,0.28,0.92);
-  var voices=window.speechSynthesis.getVoices();
-  var pt=voices.filter(function(v){return /^pt(-|_)?BR/i.test(v.lang)||/portugu[eê]s.*brasil/i.test(v.name);});
-  var maleNames=/male|mascul|man|homem|masculino|daniel|ricardo|felipe|antonio|carlos|jorge|paulo|bruno|male_/i;
-  var femaleNames=/female|femin|woman|mulher|feminino|maria|luciana|camila|fernanda|female_/i;
-  var genderVoices=pt.filter(function(v){return gender==='female'?femaleNames.test(v.name):maleNames.test(v.name);});
-  if(genderVoices.length)msg.voice=genderVoices[Math.floor(Math.random()*genderVoices.length)];
-  else if(pt.length){
-    var safe=pt.filter(function(v){return gender==='male'?!femaleNames.test(v.name):!maleNames.test(v.name);});
-    if(safe.length)msg.voice=safe[Math.floor(Math.random()*safe.length)];
-  }
-  try{window.speechSynthesis.speak(msg);}catch(e){}
-}
 function updateGameAudio(dt) {
-  if(!G.started)return;
-  var tx=G.mounted?B.x:P.x,tz=G.mounted?B.z:P.z;
-  npcVoiceTimer-=dt;
-  var nearChat=1e9,nearNpc=1e9,nearby=[],i,j,p,x,z,d;
-  /* Inclui TODOS os pedestres: andando, atravessando a rua e conversando. */
-  for(i=0;i<peds.length;i++){
-    p=peds[i];if(!p||p.medicalState||p.downT>0||!p.m||!p.m.g.visible)continue;
-    x=p.axis===0?p.pos:p.lat;z=p.axis===0?p.lat:p.pos;d=Math.hypot(tx-x,tz-z);
-    if(d<4.5){nearby.push({distance:d,gender:p.m.gender||'male'});if(d<nearNpc)nearNpc=d;}
-  }
-  /* Também inclui todos os integrantes dos grupos de conversa. */
-  for(i=0;i<chatGroups.length;i++)for(j=0;j<chatGroups[i].length;j++){
-    p=chatGroups[i][j];d=Math.hypot(tx-p.pos,tz-p.lat);nearChat=Math.min(nearChat,d);
-    if(d<4.5){nearby.push({distance:d,gender:p.m.gender||'male'});if(d<nearNpc)nearNpc=d;}
-  }
-  /* Uma fala por vez, escolhida entre qualquer NPC que esteja perto do jogador. */
-  if(npcVoiceTimer<=0){
-    if(nearby.length&&window.speechSynthesis&&!window.speechSynthesis.speaking){
-      var chosen=nearby[Math.floor(Math.random()*nearby.length)];
-      speakNearbyNpc(chosen.distance,chosen.gender);
-    }
-    npcVoiceTimer=rnd(2.8,4.8);
-  }
-  if(!gameAudio||!gameAudio.ctx)return;
-  var now=gameAudio.ctx.currentTime;
+  if(!G.started || !gameAudio || !gameAudio.ctx) return;
+  var tx=G.mounted?B.x:P.x,tz=G.mounted?B.z:P.z,now=gameAudio.ctx.currentTime;
   var nearPolice=1e9,u;
-  for(i=0;i<policeUnits.length;i++){u=policeUnits[i];nearPolice=Math.min(nearPolice,Math.hypot(tx-u.g.position.x,tz-u.g.position.z));}
+  for(var i=0;i<policeUnits.length;i++){u=policeUnits[i];nearPolice=Math.min(nearPolice,Math.hypot(tx-u.g.position.x,tz-u.g.position.z));}
   var sirenTarget=wantedLevel>0&&nearPolice<100?Math.max(0,1-nearPolice/100)*0.11:0;
   if(ambulanceState.active)sirenTarget=Math.max(sirenTarget,0.10);
   if(gameAudio.sirenGain)gameAudio.sirenGain.gain.setTargetAtTime(sirenTarget,now,0.18);
   var pulse=0.5+0.5*Math.sin(now*5.5);
   if(gameAudio.siren1)gameAudio.siren1.frequency.setTargetAtTime(560+440*pulse,now,0.06);
   if(gameAudio.siren2)gameAudio.siren2.frequency.setTargetAtTime(ambulanceState.active?680+520*pulse:760+460*(1-pulse),now,0.06);
+  var nearChat=1e9;
+  for(var j=0;j<chatGroups.length;j++)for(var k=0;k<chatGroups[j].length;k++){var p=chatGroups[j][k];nearChat=Math.min(nearChat,Math.hypot(tx-p.pos,tz-p.lat));}
   var chatTarget=nearChat<24?Math.max(0,1-nearChat/24)*0.025:0;
   if(gameAudio.chatGain)gameAudio.chatGain.gain.setTargetAtTime(chatTarget,now,0.35);
   if(gameAudio.chat1)gameAudio.chat1.frequency.setTargetAtTime(115+Math.sin(now*2.4)*34,now,0.3);
@@ -3092,55 +3005,14 @@ function updateGameAudio(dt) {
 }
 
 /* ---------- facções, tiroteios e loja de armas ---------- */
-var GUNS={g17:{name:'Glock 17',damage:24,range:38,rate:0.42},m9:{name:'Beretta M9',damage:22,range:36,rate:0.38},rev:{name:'S&W Model 10',damage:34,range:32,rate:0.72},mp5:{name:'MP5',damage:15,range:48,rate:0.13},uzi:{name:'IMI Uzi',damage:13,range:40,rate:0.11},akm:{name:'AKM',damage:20,range:58,rate:0.19},m4:{name:'M4A1',damage:19,range:64,rate:0.16},shotgun:{name:'Remington 870',damage:62,range:22,rate:0.9},sniper:{name:'Remington 700',damage:85,range:95,rate:1.35}};
-var playerShotCd=0;
-var shootButton=document.createElement('button');shootButton.type='button';shootButton.id='bShoot';shootButton.textContent='ATIRAR';shootButton.style.cssText='position:absolute;z-index:9;left:50%;bottom:18px;transform:translateX(-50%);min-width:92px;height:58px;border:3px solid #fff;border-radius:15px;background:#b91c1c;color:#fff;font:900 15px Arial;display:none;touch-action:manipulation;';$('stage').appendChild(shootButton);
 function combatTracer(x1,z1,x2,z2,color){
  var geo=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(x1,1.45,z1),new THREE.Vector3(x2,1.35,z2)]),line=new THREE.Line(geo,new THREE.LineBasicMaterial({color:color||0xffd166,transparent:true,opacity:0.9}));
  scene.add(line);setTimeout(function(){scene.remove(line);geo.dispose();line.material.dispose();},110);
 }
-function combatShotBlocked(x1,z1,x2,z2){
- var dx=x2-x1,dz=z2-z1;
- for(var i=0;i<boxes.length;i++){
-  var b=boxes[i],t0=0,t1=1;
-  var axes=[[x1,dx,b.minX,b.maxX],[z1,dz,b.minZ,b.maxZ]],blocked=true;
-  for(var k=0;k<2;k++){
-   var a=axes[k][0],v=axes[k][1],mn=axes[k][2],mx=axes[k][3];
-   if(Math.abs(v)<1e-8){if(a<mn||a>mx){blocked=false;break;}}
-   else{var p=(mn-a)/v,q=(mx-a)/v;if(p>q){var sw=p;p=q;q=sw;}t0=Math.max(t0,p);t1=Math.min(t1,q);if(t0>t1){blocked=false;break;}}
-  }
-  if(blocked&&t1>0.025&&t0<0.985)return true;
- }
- return false;
-}
-
-function firePlayerWeapon(){
- if(!G.started||G.panel||arrest.active||G.mounted)return;
- if(!G.weapon){say('Compre uma arma na loja do celular.',1.4);return;}
- if(playerShotCd>0)return;
- var gun=GUNS[G.weapon];if(!gun)return;playerShotCd=gun.rate;
- var px=P.x,pz=P.z,dx=Math.sin(P.h),dz=Math.cos(P.h),shotStart,shotEnd;
- if(cameraMode==='first'){camera.updateMatrixWorld(true);var rayDir=new THREE.Vector3();camera.getWorldDirection(rayDir);shotStart=camera.position.clone();shotEnd=shotStart.clone().add(rayDir.multiplyScalar(gun.range));}
- else{shotStart=new THREE.Vector3(px,1.35,pz);shotEnd=new THREE.Vector3(px+dx*gun.range,1.35,pz+dz*gun.range);}
- playGunshotSound(px,pz,G.weapon==='shotgun'||G.weapon==='sniper'?'heavy':(G.weapon==='mp5'||G.weapon==='uzi'?'rapid':'normal'));
- combatTracer(shotStart.x,shotStart.z,shotEnd.x,shotEnd.z,0xffe08a);
- if(NET.joined){
-  var remoteTarget=null,remoteBest=gun.range;
-  for(var rid in REMOTE){var rr=REMOTE[rid];if(!rr.seen||rr.dead)continue;var rx=rr.pos[0]-px,rz=rr.pos[1]-pz,rd=Math.hypot(rx,rz);if(rd>=remoteBest||rd<0.1||combatShotBlocked(px,pz,rr.pos[0],rr.pos[1]))continue;
-   if(cameraMode==='first'){var rp=new THREE.Vector3(rr.pos[0],1.05,rr.pos[1]),rt=rp.clone().sub(shotStart),ra=rt.dot(rayDir);if(ra<=0||ra>gun.range||rt.sub(rayDir.clone().multiplyScalar(ra)).length()>1.35)continue;}
-   else if((rx*dx+rz*dz)/rd<0.62)continue;remoteBest=rd;remoteTarget=rr;}
-  if(remoteTarget){NET.sock.emit('pvp:shoot',{target:remoteTarget.id,damage:gun.damage,range:gun.range});shotEnd=new THREE.Vector3(remoteTarget.pos[0],1.05,remoteTarget.pos[1]);combatTracer(shotStart.x,shotStart.z,shotEnd.x,shotEnd.z,0xffe08a);say('DISPARO ENVIADO AO JOGADOR '+remoteTarget.name,0.8);}
-  else say('Disparo bloqueado pela parede ou sem alvo na mira.',0.75);
- }else say('Disparo bloqueado pela parede ou sem alvo na mira.',0.75);
-}
-shootButton.addEventListener('pointerdown',function(e){e.preventDefault();e.stopPropagation();firePlayerWeapon();});
-window.addEventListener('keydown',function(e){if(e.code==='KeyF'&&!e.repeat)firePlayerWeapon();});
-
 var prev = performance.now();
 function frame(now) {
   var dt = Math.min(0.05, (now - prev) / 1000); prev = now; T += dt;
   if (G.hitCd > 0) G.hitCd -= dt;
-  playerShotCd=Math.max(0,playerShotCd-dt);
   if (G.wallCd > 0) G.wallCd -= dt;
   if (toastT > 0) { toastT -= dt; if (toastT <= 0) $('toast').hidden = true; }
   if (arrest.active) updateArrestStory(dt);
@@ -3150,7 +3022,7 @@ function frame(now) {
   syncBike(dt);
   if (wasArmed && !G.armed) { if (G.runWd > G.bestWd) { G.bestWd = G.runWd; save(); } G.runWd = 0; }
   wasArmed = G.armed; updateDoor(dt); updateHome(dt);
-  updateSignals(); updateRedLight(dt); updateDistrict(); updateCars(dt); updatePeds(dt); updatePolice(dt); updateShopDoor(dt); updateShopVendor(dt); updateGameAudio(dt); updateBeach(dt); updateCoins(dt); updateMission(); updateSky(dt); updateCamera(dt);
+  updateSignals(); updateRedLight(dt); updateDistrict(); updateCars(dt); updatePeds(dt); updatePolice(dt); updateGameAudio(dt); updateBeach(dt); updateCoins(dt); updateMission(); updateSky(dt); updateCamera(dt);
   netTick(dt);
   renderer.render(scene, camera);
   updateHud(); drawMini();
@@ -3163,7 +3035,6 @@ function frame(now) {
   }
   requestAnimationFrame(frame);
 }
-bWeaponShop.addEventListener('pointerdown',function(e){e.preventDefault();useWeaponShop();});
 $('bView').addEventListener('click',function(){cameraMode=cameraMode==='third'?'first':'third';stage.classList.toggle('first-person',cameraMode==='first');$('bView').textContent=cameraMode==='first'?'3ª PESSOA':'1ª PESSOA';if(cameraMode==='third')pl.g.visible=true;});
 bSleep.addEventListener('pointerdown', function (e) { e.preventDefault(); startSleep(); });
 bSleep.addEventListener('contextmenu', function (e) { e.preventDefault(); });
