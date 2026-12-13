@@ -1572,10 +1572,11 @@ hospitalSign DOM remove
 for (var cw = 0; cw < 18; cw++) {
   var ci = Math.floor(rnd(1, NR - 1)), cj = Math.floor(rnd(1, NR - 1));
   var cp = makePerson(pick(SHIRTS), pick(SKINS), null); scene.add(cp.g); shade(cp.g);
-  var startZ = rc(cj) + (Math.random() < 0.5 ? -9 : 9);
-  var endZ = startZ < rc(cj) ? rc(cj) + 9 : rc(cj) - 9;
   var crossAxis=Math.random()<0.5?0:1;
-  var cross = {m:cp,axis:crossAxis,lat:crossAxis===1?rc(ci)+rnd(-1.1,1.1):rc(cj)+rnd(-1.1,1.1),pos:startZ,dir:endZ>startZ?1:-1,v:rnd(1.1,1.7),t:0,crossing:true,start:startZ,end:endZ,downT:0};
+  var crossCenter=crossAxis===0?rc(ci):rc(cj);
+  var crossStart=crossCenter+(Math.random()<0.5?-9:9);
+  var crossEnd=crossStart<crossCenter?crossCenter+9:crossCenter-9;
+  var cross = {m:cp,axis:crossAxis,lat:crossAxis===1?rc(ci)+rnd(-1.1,1.1):rc(cj)+rnd(-1.1,1.1),pos:crossStart,dir:crossEnd>crossStart?1:-1,v:rnd(1.1,1.7),t:0,crossing:true,start:crossStart,end:crossEnd,downT:0};
   peds.push(cross); crosswalkPeds.push(cross);
 }
 function makeAmbulance() {
