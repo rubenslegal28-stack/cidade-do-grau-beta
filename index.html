@@ -1489,10 +1489,31 @@ function faint() {
 
 /* ---------- pedestres ---------- */
 var peds = [], SHIRTS = ['#ff8a3d', '#2fb7a3', '#6c8cff', '#ffd23f', '#b47cff', '#ff7aa2', '#e63946'], SKINS = ['#f1c9a0', '#d9a077', '#a8714d', '#7a4a32'];
-for (var pI = 0; pI < 34; pI++) {
+for (var pI = 0; pI < 46; pI++) {
   var pk = Math.floor(rnd(0, NR)), side = pk === 0 ? 1 : (pk === NR - 1 ? -1 : (Math.random() < 0.5 ? 1 : -1));
   var pp = makePerson(pick(SHIRTS), pick(SKINS), null); scene.add(pp.g); shade(pp.g);
   peds.push({ m: pp, axis: Math.random() < 0.5 ? 0 : 1, lat: rc(pk) + side * 10, dir: Math.random() < 0.5 ? 1 : -1, pos: rnd(-HALF, HALF), v: rnd(1.4, 2.4), t: rnd(0, 6) });
+}
+
+/* Grupos de pedestres parados conversando nas calçadas */
+var chatGroups = [];
+for (var cg = 0; cg < 9; cg++) {
+  var roadIndex = Math.floor(rnd(1, NR - 1));
+  var groupCenterX = rnd(-HALF + 25, HALF - 25);
+  var groupCenterZ = rc(roadIndex) + (Math.random() < 0.5 ? -1 : 1) * 10;
+  var groupSize = 2 + Math.floor(Math.random() * 3);
+  var members = [];
+  for (var gm = 0; gm < groupSize; gm++) {
+    var angle = (Math.PI * 2 * gm / groupSize) + rnd(-0.25, 0.25);
+    var radius = rnd(0.75, 1.25);
+    var person = makePerson(pick(SHIRTS), pick(SKINS), null);
+    scene.add(person.g); shade(person.g);
+    var gx = groupCenterX + Math.cos(angle) * radius;
+    var gz = groupCenterZ + Math.sin(angle) * radius;
+    var member = {m:person,axis:0,lat:gz,dir:1,pos:gx,v:0,t:0,chatting:true,chatPhase:rnd(0,6.28),chatCenterX:groupCenterX,chatCenterZ:groupCenterZ};
+    peds.push(member); members.push(member);
+  }
+  chatGroups.push(members);
 }
 var streetFight = { target:null, active:false, playerHp:100, npcHp:100, npcAttackCd:0, playerAttackCd:0, punchAnim:0, npcPunchAnim:0, playerHitAnim:0, npcHitAnim:0, hud:null };
 var punchButton=document.createElement('button');
@@ -1507,6 +1528,10 @@ $('stage').appendChild(fightHud);
 punchButton.addEventListener('pointerdown',function(e){
  e.preventDefault();e.stopPropagation();
  if(!streetFight.active){beginStreetFight();return;}
+ var target=streetFight.target;
+ if(!target)return;
+ var tx=target.axis===0?target.pos:target.lat,tz=target.axis===0?target.lat:target.pos;
+ if(Math.hypot(P.x-tx,P.z-tz)>2.8){say('Chegue mais perto do NPC para acertar!',1);return;}
  if(streetFight.playerAttackCd>0)return;
  streetFight.playerAttackCd=0.42;streetFight.punchAnim=0.34;
  var damage=14+Math.floor(Math.random()*13);
@@ -1516,6 +1541,9 @@ punchButton.addEventListener('pointerdown',function(e){
 punchButton.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();});
 function beginStreetFight(){
  if(streetFight.active||!streetFight.target||G.mounted||arrest.active||G.panel)return;
+ var tx=streetFight.target.axis===0?streetFight.target.pos:streetFight.target.lat;
+ var tz=streetFight.target.axis===0?streetFight.target.lat:streetFight.target.pos;
+ if(Math.hypot(P.x-tx,P.z-tz)>3.0){say('Chegue mais perto do NPC!',1);return;}
  streetFight.active=true;streetFight.playerHp=100;streetFight.npcHp=100;
  streetFight.npcAttackCd=0.65;streetFight.playerAttackCd=0;streetFight.punchAnim=0;streetFight.npcPunchAnim=0;streetFight.playerHitAnim=0;streetFight.npcHitAnim=0;
  streetFight.target.fightActive=true;fightHud.style.display='block';
@@ -1536,6 +1564,12 @@ function updateStreetFight(dt){
   var f=streetFight.target;
   if(!f){finishStreetFight(false);return;}
   var fx=f.axis===0?f.pos:f.lat,fz=f.axis===0?f.lat:f.pos;
+  var fightDistance=Math.hypot(px-fx,pz-fz);
+  if(fightDistance>3.8){
+   streetFight.active=false;fightHud.style.display='none';punchButton.style.display='none';
+   f.fightActive=false;f.m.g.rotation.x=0;f.m.g.rotation.z=0;resetPose(f.m);resetPose(pl);
+   streetFight.target=null;say('BRIGA ENCERRADA: você se afastou do NPC.',2);return;
+  }
   f.m.g.position.set(fx,0,fz);f.m.g.rotation.y=Math.atan2(px-fx,pz-fz);
   streetFight.playerAttackCd=Math.max(0,streetFight.playerAttackCd-dt);
   streetFight.npcAttackCd-=dt;
@@ -1547,10 +1581,12 @@ function updateStreetFight(dt){
   // O NPC arma o golpe, avança o braço e retorna à guarda.
   if(streetFight.npcAttackCd<=0){
    streetFight.npcAttackCd=0.72+Math.random()*0.48;
-   var hit=7+Math.floor(Math.random()*10);
-   streetFight.playerHp=Math.max(0,streetFight.playerHp-hit);
-   streetFight.npcPunchAnim=0.34;streetFight.playerHitAnim=0.22;
-   say('O NPC acertou um soco! -'+hit+' de vida',0.75);
+   if(fightDistance<=2.8){
+    var hit=7+Math.floor(Math.random()*10);
+    streetFight.playerHp=Math.max(0,streetFight.playerHp-hit);
+    streetFight.npcPunchAnim=0.34;streetFight.playerHitAnim=0.22;
+    say('O NPC acertou um soco! -'+hit+' de vida',0.75);
+   }
   }
   // Soco do jogador: movimento rápido de ida e volta com o braço e o tronco.
   var pa=streetFight.punchAnim>0?Math.sin((1-streetFight.punchAnim/0.34)*Math.PI):0;
@@ -1585,6 +1621,19 @@ function updatePeds(dt) {
   for (var i = 0; i < peds.length; i++) {
     var p = peds[i];
     if (p.fightActive) { continue; }
+    if (p.chatting) {
+      var ct=performance.now()/1000+p.chatPhase;
+      var cx=p.chatCenterX,cz=p.chatCenterZ;
+      var dx=cx-p.pos,dz=cz-p.lat;
+      p.m.g.position.set(p.pos,0,p.lat);
+      p.m.g.rotation.y=Math.atan2(dx,dz);
+      animatePerson(p.m,0,dt,false);
+      p.m.armL.rotation.x=-0.28+Math.sin(ct*2.1)*0.28;
+      p.m.armR.rotation.x=-0.32+Math.sin(ct*1.7+1.4)*0.22;
+      p.m.armL.rotation.z=-0.12;p.m.armR.rotation.z=0.12;
+      p.m.body.rotation.y=Math.sin(ct*0.8)*0.05;
+      continue;
+    }
     if (p.downT > 0) {
       p.downT -= dt;
       p.m.g.position.y = 0.06;
