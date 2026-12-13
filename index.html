@@ -1551,7 +1551,8 @@ function updateStreetFight(dt){
   f.m.armL.rotation.x=-1.0;
   f.m.armR.rotation.x=streetFight.npcAttackCd>0.55?-1.0:-2.0;
   f.m.legL.rotation.x=Math.sin(t*9)*0.15;f.m.legR.rotation.x=-Math.sin(t*9)*0.15;
-  if(streetFight.punchAnim>0){P.body= P.body; /* jogador prepara o golpe */ }
+  pl.armL.rotation.x=-1.0;
+  pl.armR.rotation.x=streetFight.punchAnim>0?-2.2:-1.0;
   $('fightPlayerHp').textContent=streetFight.playerHp;
   $('fightNpcHp').textContent=streetFight.npcHp;
   $('fightPlayerBar').style.width=streetFight.playerHp+'%';
