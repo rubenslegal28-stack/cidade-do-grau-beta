@@ -200,7 +200,7 @@ body {
     <div id="flash"></div>
     <div class="joy" id="joy"><div class="knob" id="knob"></div></div>
     <div class="btns">
-      <button class="btn" id="bFaction" type="button" hidden style="background:#a02bbd">ENTRAR</button><button class="btn" id="bAct" type="button" hidden>MONTAR</button>
+      <button class="btn" id="bAct" type="button" hidden>MONTAR</button>
       <button class="btn" id="bA" type="button">CORRER</button>
       <button class="btn" id="bB" type="button">PULAR</button>
       <button class="btn" id="bR" type="button" hidden>RÉ</button>
@@ -412,12 +412,20 @@ function districtOf(bi, bj) {
   if (bj >= 8) return bi <= 4 ? 'comercial' : 'jardim';
   return bi <= 1 ? 'subur' : 'vila';
 }
-var KIND = [], DNAME = { centro: 'Centro', park: 'Centro', subur_q: 'Vila Verde', subur_a: 'Vila Verde', ind: 'Distrito Industrial', com: 'Avenida Comercial', lake: 'Bairro Jardim', condo: 'Bairro Jardim', vila: 'Favela' };
+var KIND = [], DNAME = { centro: 'Centro', park: 'Centro', subur_q: 'Vila Verde', subur_a: 'Vila Verde', ind: 'Distrito Industrial', com: 'Avenida Comercial', lake: 'Bairro Jardim', condo: 'Bairro Jardim', vila: 'Vila do Morro' };
 (function () {
-  var bi, bj;
+  var bi, bj, d, rr;
   for (bi = 0; bi < NB; bi++) {
     KIND[bi] = [];
-    for (bj = 0; bj < NB; bj++) KIND[bi][bj] = 'vila';
+    for (bj = 0; bj < NB; bj++) {
+      d = districtOf(bi, bj); rr = Math.sin((bi * 12.9898 + bj * 78.233 + 4.1) * 43758.5453); rr = rr - Math.floor(rr);
+      if (d === 'centro') KIND[bi][bj] = ((bi === 3 && bj === 4) || (bi === 6 && bj === 5)) ? 'park' : 'centro';
+      else if (d === 'subur') KIND[bi][bj] = ((bi === 0 && bj === 4) || (bi === 1 && bj === 3)) ? 'subur_q' : (rr < 0.45 ? 'subur_a' : 'subur_q');
+      else if (d === 'industrial') KIND[bi][bj] = 'ind';
+      else if (d === 'comercial') KIND[bi][bj] = 'com';
+      else if (d === 'jardim') KIND[bi][bj] = (bi + bj) % 2 === 0 ? 'lake' : 'condo';
+      else KIND[bi][bj] = 'vila';
+    }
   }
 })();
 var towerPal = ['#ff8a3d', '#2fb7a3', '#3fd36b', '#ffd23f', '#6c8cff', '#b47cff', '#7ad3ff', '#ff7aa2'];
@@ -454,7 +462,12 @@ function roof(M, cx, cz, hx, hz, y, rh, col) {
   var ap = [cx, y + rh, cz], ref = [cx, y, cz];
   M.tri(a, b, ap, col, ref); M.tri(b, c, ap, col, ref); M.tri(c, d, ap, col, ref); M.tri(d, a, ap, col, ref);
 }
-function addTree(M, x, z, r) { /* Todas as árvores foram removidas do mapa. */ }
+function addTree(M, x, z, r) {
+  M.box(x, 1.5, z, 0.28, 1.5, 0.28, C('#7a5538'), true);
+  M.sphere(x, 4.2, z, 1.9, 1.7, 1.9, C(r() < 0.5 ? '#43b34f' : '#38a047'), 6);
+  M.sphere(x + 0.5, 5.6, z - 0.3, 1.2, 1.1, 1.2, C('#56c561'), 5);
+  circles.push({ x: x, z: z, r: 0.55 });
+}
 function bush(M, x, z) {
   var s = 0.95, h = 1.7, c = C('#2fbf5a'), ref = [x, 0.6, z], ap = [x, h, z];
   var a = [x - s, 0.09, z - s], b = [x + s, 0.09, z - s], e = [x + s, 0.09, z + s], d = [x - s, 0.09, z + s];
@@ -474,48 +487,40 @@ function ibox(M, cx, cy, cz, hx, hy, hz, col, solid) {
   if (solid) boxes.push({ minX: cx - hx, maxX: cx + hx, minZ: cz - hz, maxZ: cz + hz });
 }
 function buildInterior(M) {
-  var wl = C('#92745f'), wi = C('#d6c4a5'), white = C('#f5f2e9'), wood = C('#80502f'), dark = C('#342b28'), i, g;
-  /* Casa 16x12: paredes externas (x 11..27, z 14..26), fachada em z=14 com abertura da porta em x 18,1..19,9. */
+  var wl = C('#f6e7a6'), wi = C('#f4ecd8'), white = C('#ffffff'), wood = C('#8b5a2b'), i, g;
   ibox(M, 11.2, 2, 20, 0.2, 2, 6, wl, true); ibox(M, 26.8, 2, 20, 0.2, 2, 6, wl, true); ibox(M, 19, 2, 25.8, 8, 2, 0.2, wl, true);
-  ibox(M, 14.55, 2, 14.2, 3.55, 2, 0.2, wl, true); ibox(M, 23.45, 2, 14.2, 3.55, 2, 0.2, wl, true);
-  M.box(19, 3.5, 14.2, 0.9, 0.5, 0.2, wl, true);
-  M.box(18.0, 1.5, 14.2, 0.1, 1.5, 0.23, C('#5c5148'), true); M.box(20.0, 1.5, 14.2, 0.1, 1.5, 0.23, C('#5c5148'), true);
-  M.box(19, 4.02, 20, 8, 0.02, 6, white, false);
-  M.flat(19, 0.1, 20, 7.6, 5.8, C('#b98b5b'));
-  M.flat(24.1, 0.11, 22.95, 2.5, 2.65, C('#d9e1df')); M.flat(19, 0.115, 17.2, 2.2, 1.3, C('#a0524a'));
-  /* Divisoria sala / quartos / banheiro, com portas de 1,4 m. */
+  ibox(M, 14.69, 2, 14.2, 3.69, 2, 0.2, wl, true); ibox(M, 23.31, 2, 14.2, 3.69, 2, 0.2, wl, true);
+  M.box(19, 3.15, 14.2, 0.62, 0.85, 0.2, wl, true);
+  M.box(18.32, 1.2, 14.2, 0.06, 1.2, 0.22, white, true); M.box(19.68, 1.2, 14.2, 0.06, 1.2, 0.22, white, true);
+  M.box(19, 4.02, 20, 8, 0.02, 6, C('#f3efe6'), false);
+  M.flat(19, 0.1, 20, 7.6, 5.8, C('#c89a62'));
+  M.flat(24.1, 0.11, 22.95, 2.5, 2.65, C('#cfe3ea')); M.flat(19, 0.115, 17.2, 2.2, 1.3, C('#d9534f'));
   [[11.4, 12.9], [14.3, 18.1], [19.5, 23.4], [24.8, 26.6]].forEach(function (s) { ibox(M, (s[0] + s[1]) / 2, 2, 20.15, (s[1] - s[0]) / 2, 2, 0.15, wi, false); boxes.push({ minX: s[0], maxX: s[1], minZ: 20, maxZ: 20.3 }); });
   [[12.9, 14.3], [18.1, 19.5], [23.4, 24.8]].forEach(function (s) { M.box((s[0] + s[1]) / 2, 3.2, 20.15, (s[1] - s[0]) / 2, 0.8, 0.15, wi, true); });
   ibox(M, 16.4, 2, 22.95, 0.15, 2, 2.65, wi, true); ibox(M, 21.4, 2, 22.95, 0.15, 2, 2.65, wi, true);
-  /* QUARTO 1: cama de solteiro, travesseiro e criado-mudo. */
   ibox(M, 12.6, 0.3, 24.4, 0.9, 0.2, 1.2, wood, true);
-  M.box(12.6, 0.58, 24.4, 0.85, 0.1, 1.1, C('#e8e4dc'), true); M.box(12.6, 0.7, 23.9, 0.86, 0.05, 0.7, C('#5578b9'), true);
-  M.box(12.6, 0.72, 25.1, 0.4, 0.07, 0.25, white, true); M.box(12.6, 0.8, 25.55, 0.9, 0.4, 0.05, wood, true);
+  M.box(12.6, 0.58, 24.4, 0.85, 0.1, 1.1, C('#e9f1ff'), true); M.box(12.6, 0.7, 23.9, 0.86, 0.05, 0.7, C('#4a78d6'), true);
+  M.box(12.6, 0.72, 25.1, 0.4, 0.07, 0.25, white, true); M.box(12.6, 0.8, 25.55, 0.9, 0.4, 0.05, C('#6b4220'), true);
   ibox(M, 14.2, 0.3, 25.2, 0.3, 0.3, 0.3, wood, true);
-  /* QUARTO 2: cama de casal. */
   ibox(M, 20.0, 0.3, 24.3, 1.1, 0.2, 1.2, wood, true);
-  M.box(20.0, 0.58, 24.3, 1.05, 0.1, 1.1, C('#f1ece4'), true); M.box(20.0, 0.7, 23.8, 1.06, 0.05, 0.7, C('#a8453f'), true);
+  M.box(20.0, 0.58, 24.3, 1.05, 0.1, 1.1, C('#fff4f4'), true); M.box(20.0, 0.7, 23.8, 1.06, 0.05, 0.7, C('#d94b6a'), true);
   M.box(19.5, 0.72, 25.0, 0.35, 0.07, 0.25, white, true); M.box(20.5, 0.72, 25.0, 0.35, 0.07, 0.25, white, true);
-  M.box(20.0, 0.8, 25.45, 1.1, 0.4, 0.05, wood, true);
+  M.box(20.0, 0.8, 25.45, 1.1, 0.4, 0.05, C('#6b4220'), true);
   ibox(M, 17.2, 0.3, 25.2, 0.3, 0.3, 0.3, wood, true);
-  /* BANHEIRO: vaso, pia, espelho grande e chuveiro. */
   ibox(M, 26.0, 0.3, 25.0, 0.3, 0.3, 0.35, white, true); M.box(26.0, 0.7, 25.4, 0.28, 0.3, 0.12, white, true);
-  ibox(M, 22.4, 0.45, 25.35, 0.35, 0.45, 0.22, white, true);
-  M.wall(3, 22.9, 1.95, 25.585, 0.92, 0.88, C('#6f929e')); M.wall(3, 22.9, 1.95, 25.575, 0.8, 0.76, C('#c9e6ef'));
+  ibox(M, 22.4, 0.45, 25.35, 0.35, 0.45, 0.22, white, true); M.wall(3, 22.4, 1.9, 25.58, 0.45, 0.5, C('#bfe8ff'));
   M.flat(24.2, 0.125, 24.6, 0.6, 0.6, C('#e8f0f2'));
   M.box(24.2, 1.6, 25.45, 0.04, 1.0, 0.04, C('#9aa0b0'), true); M.box(24.2, 2.55, 25.3, 0.18, 0.04, 0.18, C('#9aa0b0'), true);
-  /* SALA: sofa na parede oeste, mesinha, televisao na parede leste. */
-  ibox(M, 12.4, 0.35, 17.2, 0.55, 0.35, 1.25, C('#4e668c'), true); M.box(11.75, 0.8, 17.2, 0.15, 0.4, 1.25, C('#405879'), true);
-  ibox(M, 15.0, 0.25, 17.2, 0.6, 0.25, 0.5, wood, true);
-  ibox(M, 26.2, 0.3, 17.2, 0.3, 0.3, 1.0, wood, true);
-  M.box(26.32, 1.15, 17.2, 0.1, 0.6, 0.95, dark, false); M.box(26.2, 1.15, 17.2, 0.03, 0.48, 0.82, C('#172b3b'), false);
-  /* Janelas (por dentro e por fora). */
-  winQuad(2, 14.4, 2.1, 14.47, 1.3, 0.8, false); winQuad(2, 23.6, 2.1, 14.47, 1.3, 0.8, false);
-  winQuad(3, 14.4, 2.1, 13.93, 1.3, 0.8, false); winQuad(3, 23.6, 2.1, 13.93, 1.3, 0.8, false);
-  winQuad(0, 11.47, 2.1, 17.2, 1.5, 0.8, false); winQuad(0, 11.47, 2.1, 23, 1.2, 0.8, false);
-  winQuad(1, 10.93, 2.1, 17.2, 1.5, 0.8, false); winQuad(1, 10.93, 2.1, 23, 1.2, 0.8, false);
-  homeDoor = null;
-  homeDoorBox = { minX: 1e6, maxX: 1e6, minZ: 14, maxZ: 14.4 };
+  ibox(M, 12.4, 0.35, 17.2, 0.55, 0.35, 1.25, C('#5b6bd6'), true); M.box(11.75, 0.8, 17.2, 0.15, 0.4, 1.25, C('#4a59b8'), true);
+  ibox(M, 15.0, 0.25, 17.2, 0.6, 0.25, 0.5, C('#7a5538'), true);
+  winQuad(2, 14, 2.1, 14.47, 2.0, 0.95, false); winQuad(2, 24, 2.1, 14.47, 2.0, 0.95, false);
+  winQuad(0, 11.47, 2.1, 17.2, 1.5, 0.95, false); winQuad(0, 11.47, 2.1, 23, 1.2, 0.95, false);
+  homeDoor = new THREE.Group(); homeDoor.position.set(18.38, 0, 14.04);
+  var dp = new THREE.Mesh(new THREE.BoxGeometry(1.24, 2.3, 0.08), mat('#6b3f2a')); dp.position.set(0.62, 1.15, 0); homeDoor.add(dp);
+  var dw = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.6, 0.1), mat('#a8dcff')); dw.position.set(0.62, 1.7, -0.01); homeDoor.add(dw);
+  var kn = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.14), mat('#e8c27a')); kn.position.set(1.05, 1.1, 0); homeDoor.add(kn);
+  shade(homeDoor); scene.add(homeDoor);
+  homeDoorBox = { minX: 18.38, maxX: 19.62, minZ: 13.95, maxZ: 14.35 }; boxes.push(homeDoorBox);
 }
 function hipRoof(M, x0, x1, z0, z1, y, h, col) {
   var d = (z1 - z0) / 2, zc = (z0 + z1) / 2, xa = x0 + d, xb = x1 - d, yh = y + h, ref = [(x0 + x1) / 2, y + 0.05, zc];
@@ -525,22 +530,38 @@ function hipRoof(M, x0, x1, z0, z1, y, h, col) {
   M.q([x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1], 0, -1, 0, C('#3a3d55'));
 }
 function buildHome(M, r) {
-  /* Casa do jogador (barraco): mesma pegada da planta (x 11..27, z 14..26), sem garagem. */
-  var patch = C('#5c5148'), roofCol = C('#55504a');
+  var cream = C('#f6e7a6'), white = C('#fbfbfb'), dark = C('#3a3d55'), conc = C('#8a8c98'), lawn = C('#7fd35a'), i;
   buildInterior(M);
-  M.box(19, 4.2, 20, 8.3, 0.2, 6.3, roofCol, true);
-  /* Fachada lisa, sem enfeites coloridos ou remendos escuros. */
-  addLabel({ name: 'Minha casa', col: '#ffd23f' }, 19, 6.1, 20);
-  /* Porta articulada (dobradica em x=18,1). */
+  M.box(37, 2, 20, 0.2, 2, 6, cream, true); boxes.push({ minX: 36.8, maxX: 37.2, minZ: 14, maxZ: 26 });
+  M.box(32, 2, 26, 5, 2, 0.2, cream, true); boxes.push({ minX: 27, maxX: 37, minZ: 25.8, maxZ: 26.2 });
+  M.box(27.5, 2, 14, 0.5, 2, 0.2, cream, true); boxes.push({ minX: 27, maxX: 28, minZ: 13.8, maxZ: 14.2 });
+  M.box(36.5, 2, 14, 0.5, 2, 0.2, cream, true); boxes.push({ minX: 36, maxX: 37, minZ: 13.8, maxZ: 14.2 });
+  M.box(32, 3.6, 14, 4, 0.4, 0.2, cream, true);
+  M.flat(32, 0.1, 20, 4.8, 5.8, conc);
+  M.box(32, 4.02, 20, 5, 0.02, 6, C('#d8d0bc'), false);
+  M.box(24, 4.1, 13, 14, 0.12, 0.08, dark, true); M.box(24, 4.1, 27, 14, 0.12, 0.08, dark, true);
+  M.box(10, 4.1, 20, 0.08, 0.12, 7, dark, true); M.box(38, 4.1, 20, 0.08, 0.12, 7, dark, true);
+  hipRoof(M, 10, 38, 13, 27, 4, 2.6, C('#e8731a'));
+  M.box(19, 0.15, 12.6, 3, 0.15, 1.4, white, true);
+  M.box(17.2, 1.7, 11.7, 0.14, 1.7, 0.14, white, true); M.box(20.8, 1.7, 11.7, 0.14, 1.7, 0.14, white, true);
+  M.box(19, 3.4, 12.6, 3.5, 0.08, 1.7, white, true);
+  hipRoof(M, 15.5, 22.5, 10.9, 14.3, 3.48, 1.3, C('#e8731a'));
+  winQuad(3, 14, 2.1, 13.93, 2.0, 0.95, true); winQuad(3, 24, 2.1, 13.93, 2.0, 0.95, true);
+  winQuad(1, 10.93, 2.1, 17.2, 1.5, 0.95, false); winQuad(1, 10.93, 2.1, 23, 1.2, 0.95, false);
+  M.flat(24, 0.09, 12, 14, 2, lawn);
+  M.flat(32, 0.095, 11, 4, 3, C('#c9cbd6'));
+  M.flat(19, 0.095, 9.6, 0.8, 1.6, white);
+  [12.5, 15.5, 22.5, 25.5].forEach(function (x) { bush(M, x, 12.7); });
+  addTree(M, 9.2, 11, r); addTree(M, 39.2, 10.5, r);
+  addLabel({ name: 'Minha casa', col: '#ffd23f' }, 19, 9.4, 20);
+  addLabel({ name: 'Garagem', col: '#3df0ff' }, 32, 8, 12);
   var cv = document.createElement('canvas'); cv.width = 64; cv.height = 128;
-  var g = cv.getContext('2d'); g.fillStyle = '#49352d'; g.fillRect(0, 0, 64, 128);
-  g.fillStyle = '#8b7560'; g.fillRect(7, 8, 5, 112);
-  doorMesh = new THREE.Group(); doorMesh.position.set(18.1, 0, 14.2);
-  var doorPanel = new THREE.Mesh(new THREE.BoxGeometry(1.8, 3.0, 0.12), new THREE.MeshLambertMaterial({ map: new THREE.CanvasTexture(cv) }));
-  doorPanel.position.set(0.9, 1.5, 0); doorPanel.castShadow = true; doorPanel.receiveShadow = true; doorMesh.add(doorPanel);
-  var knob = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 10), new THREE.MeshLambertMaterial({ color: '#d6b15e' }));
-  knob.position.set(1.62, 1.5, -0.09); doorMesh.add(knob); shade(doorMesh); scene.add(doorMesh);
-  doorBox = { minX: 18.1, maxX: 19.9, minZ: 14.0, maxZ: 14.4 }; boxes.push(doorBox);
+  var g = cv.getContext('2d'); g.fillStyle = '#f4f4f6'; g.fillRect(0, 0, 64, 128);
+  g.fillStyle = '#c4c6d0'; for (i = 0; i < 128; i += 32) g.fillRect(0, i, 64, 3);
+  var geo = new THREE.BoxGeometry(8, 3.2, 0.25); geo.translate(0, -1.6, 0);
+  doorMesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: new THREE.CanvasTexture(cv) }));
+  doorMesh.position.set(32, 3.2, 14); doorMesh.castShadow = true; doorMesh.receiveShadow = true; scene.add(doorMesh);
+  doorBox = { minX: 28, maxX: 36, minZ: 13.8, maxZ: 14.2 }; boxes.push(doorBox);
 }
 function buildDelegaciaDetails(lcx, lcz, hx, hz, h) {
   var g = new THREE.Group();
@@ -554,7 +575,7 @@ function buildDelegaciaDetails(lcx, lcz, hx, hz, h) {
 function buildCoreBlock(bi, bj) {
   var M = new Mesher(), cx = bc(bi), cz = bc(bj), r = rng(1000 + (bi - 2) * 31 + (bj - 2) * 17);
   var park = KIND[bi][bj] === 'park', sx, sz, s, k;
-  M.box(cx, 0.04, cz, 30, 0.04, 30, C(park ? '#7fd35a' : '#b6a28c'), true);
+  M.box(cx, 0.04, cz, 30, 0.04, 30, C(park ? '#7fd35a' : '#e3e4ea'), true);
   if (park) {
     if (!(bi === 3 && bj === 4)) for (k = 0; k < 16; k++) addTree(M, cx + rnd(-24, 24), cz + rnd(-24, 24), r);
   } else {
@@ -562,57 +583,12 @@ function buildCoreBlock(bi, bj) {
       if (bi === 5 && bj === 5 && sx === -1 && sz === -1) { buildHome(M, r); continue; }
       var lcx = cx + sx * 13.5, lcz = cz + sz * 13.5, lm = null, i;
       for (i = 0; i < LM.length; i++) if (LM[i].bi === bi && LM[i].bj === bj && LM[i].sx === sx && LM[i].sz === sz) lm = LM[i];
-      if (lm && lm.name === 'Vendinha de Armas') {
-        /* Loja acessível: fachada aberta, interior visível, balcão e vendedor. */
-        var shx=8.2, shz=8.0, front=lcz-shz, side=C('#756052'), inside=C('#b99b79');
-        M.flat(lcx,0.12,lcz,shx-0.25,shz-0.25,C('#b6a28c'));
-        M.box(lcx-shx+0.2,2.8,lcz,0.2,2.8,shz,side,true);
-        M.box(lcx+shx-0.2,2.8,lcz,0.2,2.8,shz,side,true);
-        M.box(lcx,2.8,lcz+shz-0.2,shx,2.8,0.2,side,true);
-        M.box(lcx-4.65,2.8,front,3.55,2.8,0.2,side,true);
-        M.box(lcx+4.65,2.8,front,3.55,2.8,0.2,side,true);
-        M.box(lcx,5.15,front,1.1,0.45,0.2,side,true);
-        M.box(lcx,5.7,lcz,shx+0.25,0.18,shz+0.25,C('#51483f'),true);
-        /* Balcão e vendedor humano 3D. */
-        M.box(lcx,0.75,lcz+1.8,4.4,0.65,0.55,C('#5a3928'),false);
-        M.box(lcx,1.45,lcz+1.8,4.4,0.08,0.58,C('#a87948'),false);
-        /* Prateleira de armas na parede do fundo: rifles e pistolas visíveis. */
-        M.box(lcx,3.35,lcz+7.45,6.2,0.12,0.22,C('#4b3023'),false);
-        M.box(lcx,4.55,lcz+7.45,6.2,0.12,0.22,C('#4b3023'),false);
-        for(var wi=0;wi<5;wi++){
-          var wx=lcx-4.7+wi*2.35, wc=C(wi%2?'#303943':'#171c25');
-          M.box(wx,3.75,lcz+7.15,0.13,0.13,1.0,wc,false);
-          M.box(wx,3.78,lcz+6.55,0.11,0.11,0.32,C('#75513a'),false);
-          M.box(wx,4.85,lcz+7.12,0.12,0.12,1.15,wc,false);
-          M.box(wx,4.85,lcz+6.45,0.12,0.24,0.28,C('#75513a'),false);
-        }
-        /* Porta articulada na entrada, aberta ao entrar. */
-        shopDoor=new THREE.Group(); shopDoor.position.set(lcx-1.1,0,front);
-        var shopDoorPanel=new THREE.Mesh(new THREE.BoxGeometry(2.2,4.7,0.16),new THREE.MeshLambertMaterial({color:'#49352d'}));
-        shopDoorPanel.position.set(1.1,2.35,0); shopDoor.add(shopDoorPanel);
-        var shopKnob=new THREE.Mesh(new THREE.SphereGeometry(0.09,8,8),new THREE.MeshLambertMaterial({color:'#d6b15e'}));
-        shopKnob.position.set(2.0,2.35,-0.12); shopDoor.add(shopKnob); scene.add(shopDoor);
-        shopVendor=makePerson('#263b55','#a66f4b','#d6b15e',null,'male');
-        shopVendor.g.position.set(lcx,0,lcz+4.2); shopVendor.g.rotation.y=Math.PI; scene.add(shopVendor.g);
-        walkAnim(shopVendor,0,0);
-        boxes.push({minX:lcx-shx-0.2,maxX:lcx-shx+0.35,minZ:lcz-shz,maxZ:lcz+shz});
-        boxes.push({minX:lcx+shx-0.35,maxX:lcx+shx+0.2,minZ:lcz-shz,maxZ:lcz+shz});
-        boxes.push({minX:lcx-shx,maxX:lcx+shx,minZ:lcz+shz-0.35,maxZ:lcz+shz+0.2});
-        boxes.push({minX:lcx-shx,maxX:lcx-1.1,minZ:front-0.2,maxZ:front+0.35});
-        boxes.push({minX:lcx+1.1,maxX:lcx+shx,minZ:front-0.2,maxZ:front+0.35});
-        M.box(lcx,4.9,front,1.1,0.25,0.18,C('#e2c9a4'),false);
-        addLabel(lm,lcx,h+3.5,lcz);
-        continue;
-      }
-      /* Comércio e serviços também viram construções baixas, gastas e populares. */
-      var tower = false;
-      var hx = lm ? 8.2 : 7.5 + r() * 2.2, hz = lm ? 8.0 : 7.5 + r() * 2.2;
-      var h = lm ? 5.8 : 4.2 + r() * 1.5;
-      var dirtyPal = ['#8c7967','#a18a72','#756b60','#9b765e','#b08c6b','#68645d'];
-      var col = C(pick(dirtyPal));
+      var tower = lm ? true : r() < 0.4;
+      var hx = lm ? 11 : 7.5 + r() * 4.5, hz = lm ? 11 : 7.5 + r() * 4.5;
+      var h = lm ? 9 : (tower ? 10 + r() * 26 : 4.6 + r() * 1.6);
+      var col = C(lm ? lm.col : (tower ? pick(towerPal) : pick(housePal)));
       M.box(lcx, h / 2, lcz, hx, h / 2, hz, col, true);
       boxes.push({ minX: lcx - hx, maxX: lcx + hx, minZ: lcz - hz, maxZ: lcz + hz });
-      /* Fachadas sem enfeites coloridos ou manchas escuras. */
       windows(M, lcx, lcz, hx, hz, h, tower, r);
       if (lm && lm.name === 'Delegacia') buildDelegaciaDetails(lcx, lcz, hx, hz, h);
       if (tower) M.box(lcx, h + 0.35, lcz, hx + 0.3, 0.35, hz + 0.3, C('#55556a'), true);
@@ -620,8 +596,8 @@ function buildCoreBlock(bi, bj) {
         roof(M, lcx, lcz, hx, hz, h, 2.6, C(pick(roofPal)));
         M.wall(sz > 0 ? 2 : 3, lcx + hx * 0.55, 1.1, lcz + sz * (hz + 0.07), 0.55, 1.1, DOOR);
         var fz = lcz + sz * hz, ez = cz + sz * 28, mz = (fz + ez) / 2, hl = Math.abs(ez - fz) / 2;
-        /* Placa retangular da entrada removida do mapa. */
-        /* Piso branco decorativo removido para manter o terreno limpo. */
+        M.flat(lcx, 0.09, mz, hx + 0.5, hl, C('#7fd35a'));
+        M.flat(lcx + hx * 0.55, 0.095, mz, 0.9, hl, C('#f4f4f8'));
         bush(M, lcx + hx * 0.55 - 2.4, fz + sz * 1.4); bush(M, lcx + hx * 0.55 + 2.4, fz + sz * 1.4);
       }
       if (lm) addLabel(lm, lcx, h + 3.5, lcz);
@@ -667,8 +643,8 @@ function quadLots(M, r, bi, bj, cfg) {
       roof(M, lcx, lcz, hx, hz, h, 2.6, C(pick(roofPal)));
       M.wall(sz > 0 ? 2 : 3, lcx + hx * 0.55, 1.1, lcz + sz * (hz + 0.07), 0.55, 1.1, DOOR);
       var fz = lcz + sz * hz, ez = cz + sz * 28, mz = (fz + ez) / 2, hl = Math.abs(ez - fz) / 2;
-      /* Placa retangular da entrada removida do mapa. */
-      /* Piso branco decorativo removido para manter o terreno limpo. */
+      M.flat(lcx, 0.09, mz, hx + 0.5, hl, C('#7fd35a'));
+      M.flat(lcx + hx * 0.55, 0.095, mz, 0.9, hl, C('#f4f4f8'));
       bush(M, lcx + hx * 0.55 - 2.4, fz + sz * 1.4); bush(M, lcx + hx * 0.55 + 2.4, fz + sz * 1.4);
       if (cfg.awning) M.box(lcx, 3.5, fz + sz * 1.0, hx * 0.9, 0.1, 1.0, C(pick(['#e63946', '#2a9d8f', '#f4a261', '#457b9d'])), true);
     }
@@ -753,49 +729,19 @@ function lakeBlock(M, r, bi, bj) {
   }
   edgeProps(M, r, cx, cz);
 }
-function favelaBlock(M, r, bi, bj) {
-  var cx = bc(bi), cz = bc(bj), sx, sz, row, col;
-  var colors = ['#b85c38','#d47b45','#e0b45a','#d65d4e','#8eaa83','#d5c2a1','#a85d4b','#e39a58'];
-  M.box(cx, 0.04, cz, 30, 0.04, 30, C('#9a8065'), true);
-  /* Vielas estreitas e pequenas escadarias entre as casas */
-  M.flat(cx, 0.10, cz, 2.1, 30, C('#68645f'));
-  M.flat(cx, 0.11, cz, 30, 2.1, C('#68645f'));
-  for (sx = -1; sx <= 1; sx += 2) for (sz = -1; sz <= 1; sz += 2) {
-    var x = cx + sx * (9 + r() * 2), z = cz + sz * (9 + r() * 2);
-    var w = 5.2 + r() * 1.4, d = 5.0 + r() * 1.5, h = 4.8 + r() * 5.2;
-    var color = C(colors[Math.floor(r() * colors.length)]);
-    M.box(x, h / 2 + 0.12, z, w, h / 2, d, color, true);
-    M.box(x, h + 0.28, z, w + 0.18, 0.16, d + 0.18, C(r() < 0.55 ? '#77736b' : '#9b9284'), true);
-    M.wall(sz > 0 ? 2 : 3, x + sx * (w + 0.04), 1.05, z, 0.58, 1.05, C('#49352d'));
-    M.wall(sx > 0 ? 0 : 1, x, 2.65, z - sz * (d + 0.05), 0.85, 0.72, C('#8ed1e6'));
-    boxes.push({ minX:x-w-0.2, maxX:x+w+0.2, minZ:z-d-0.2, maxZ:z+d+0.2 });
-    /* Caixas d'água e puxadinhos nas lajes */
-    if (r() < 0.65) M.box(x + sx * 2.2, h + 1.0, z + sz * 1.6, 0.9, 0.72, 0.9, C('#315f91'), true);
-    if (r() < 0.45) M.box(x - sx * 2.0, h + 0.48, z - sz * 1.8, 1.4, 0.2, 1.1, C('#c7b9a4'), true);
-  }
-  for (row = 0; row < 5; row++) {
-    var stairX = cx + 23, stairZ = cz - 12 + row * 5.5, stairY = 0.12 + row * 0.20;
-    M.box(stairX, stairY, stairZ, 2.0, 0.12, 2.2, C('#aaa49a'), true);
-    /* Degraus também bloqueiam a passagem do personagem e da moto. */
-    boxes.push({ minX: stairX - 2.0, maxX: stairX + 2.0, minZ: stairZ - 2.2, maxZ: stairZ + 2.2 });
-  }
-  /* Muros de contenção com colisão em toda a extensão da favela. */
-  M.box(cx - 27, 1.5, cz, 0.45, 1.5, 28, C('#8b7765'), true);
-  M.box(cx + 27, 1.1, cz, 0.45, 1.1, 28, C('#8b7765'), true);
-  boxes.push({ minX: cx - 27.45, maxX: cx - 26.55, minZ: cz - 28, maxZ: cz + 28 });
-  boxes.push({ minX: cx + 26.55, maxX: cx + 27.45, minZ: cz - 28, maxZ: cz + 28 });
-  /* Poste simples de rua */
-  M.box(cx - 24, 4.2, cz + 23, 0.13, 4.2, 0.13, C('#514d48'), true);
-  M.box(cx - 21.8, 7.9, cz + 23, 2.3, 0.07, 0.07, C('#292929'), true);
-}
 function buildBlock(bi, bj) {
   var kind = KIND[bi][bj], ci = Math.floor(bi / 2) * 5 + Math.floor(bj / 2);
   WM = WMc[ci] || (WMc[ci] = new Mesher()); WLM = WLMc[ci] || (WLMc[ci] = new Mesher());
-  /* Favela em toda a cidade; mantém os prédios de serviço e a casa do jogador. */
-  var hasLandmark = LM.some(function (lm) { return lm.bi === bi && lm.bj === bj; });
-  if (hasLandmark || (bi === 5 && bj === 5)) { buildCoreBlock(bi, bj); return; }
-  var M = new Mesher(), r = rng(5000 + bi * 53 + bj * 29);
-  favelaBlock(M, r, bi, bj);
+  if (kind === 'centro' || kind === 'park') { buildCoreBlock(bi, bj); return; }
+  var M = new Mesher(), cx = bc(bi), cz = bc(bj), r = rng(5000 + bi * 53 + bj * 29);
+  M.box(cx, 0.04, cz, 30, 0.04, 30, C(SLABC[kind]), true);
+  if (kind === 'subur_q') quadLots(M, r, bi, bj, { tower: 0, wLo: 6.5, wVar: 3, hLo: 4.2, hVar: 1.4, tLo: 10, tVar: 6, pal: housePal });
+  else if (kind === 'subur_a') alleyBlock(M, r, bi, bj);
+  else if (kind === 'com') quadLots(M, r, bi, bj, { tower: 0.65, wLo: 8, wVar: 4, hLo: 4.8, hVar: 2, tLo: 18, tVar: 34, pal: shopPal, awning: true });
+  else if (kind === 'condo') quadLots(M, r, bi, bj, { tower: 1, wLo: 8, wVar: 2.5, hLo: 5, hVar: 1, tLo: 14, tVar: 14, pal: housePal });
+  else if (kind === 'vila') vilaBlock(M, r, bi, bj);
+  else if (kind === 'ind') industrialBlock(M, r, bi, bj);
+  else if (kind === 'lake') lakeBlock(M, r, bi, bj);
   M.mesh();
 }
 function meshChunks(M, cell, opts) { // divide uma malha grande em pedaços por região, para a câmera descartar o que está longe
@@ -848,22 +794,7 @@ function addLabel(lm, x, y, z) {
   var sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), fog: false }));
   sp.scale.set(8, 2, 1); sp.position.set(x, y, z); scene.add(sp);
 }
-var roadHoles = [], roadBumpT = 0, roadHoleCooldown = 0;
-function isFavelaStreet(x, z) {
-  function fav(bi, bj) { return bi >= 0 && bi < NB && bj >= 0 && bj < NB && KIND[bi][bj] === 'vila'; }
-  var bi, bj, k, found = false;
-  for (k = 0; k < NR; k++) {
-    if (Math.abs(x - rc(k)) < 8.1) {
-      bj = Math.max(0, Math.min(NB - 1, Math.floor((z + HALF) / BP)));
-      if (fav(k - 1, bj) || fav(k, bj)) found = true;
-    }
-    if (Math.abs(z - rc(k)) < 8.1) {
-      bi = Math.max(0, Math.min(NB - 1, Math.floor((x + HALF) / BP)));
-      if (fav(bi, k - 1) || fav(bi, k)) found = true;
-    }
-  }
-  return found;
-}
+
 function buildAsphalt() {
   var p = [], n = [], uv = [], ix = [], v = 0, k, j;
   function rect(x0, x1, z0, z1) {
@@ -883,39 +814,6 @@ function buildAsphalt() {
   g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix);
   var tex = noiseTex('#4b4c58', ['rgba(255,255,255,0.05)', 'rgba(0,0,0,0.12)', 'rgba(0,0,0,0.2)', 'rgba(255,255,255,0.09)'], 512, 7);
   var m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: tex })); m.receiveShadow = true; scene.add(m);
-  /* Buracos irregulares espalhados pelas pistas, com bordas de asfalto quebrado. */
-  roadHoles = [];
-  var holeMat = new THREE.MeshLambertMaterial({ color: 0x242329, roughness: 1 });
-  var edgeMat = new THREE.MeshLambertMaterial({ color: 0x77716a, roughness: 1 });
-  for (k = 0; k < NR; k++) {
-    for (j = 0; j < 18; j++) {
-      var along = -HALF + 16 + j * 39 + ((k * 17 + j * 23) % 17);
-      var side = ((k * 7 + j * 11) % 11 - 5) * 1.05;
-      var hx = rc(k) + side, hz = along;
-      if (Math.abs(side) > 6.6 || !isFavelaStreet(hx, hz)) continue;
-      var radius = 0.75 + ((k * 13 + j * 7) % 10) * 0.12;
-      var rim = new THREE.Mesh(new THREE.TorusGeometry(radius, 0.12, 5, 12), edgeMat);
-      rim.rotation.x = -Math.PI / 2; rim.position.set(hx, 0.045, hz); scene.add(rim);
-      var hole = new THREE.Mesh(new THREE.CircleGeometry(radius * 0.88, 12), holeMat);
-      hole.rotation.x = -Math.PI / 2; hole.position.set(hx, 0.048, hz); scene.add(hole);
-      roadHoles.push({ x: hx, z: hz, r: radius, cooldown: 0 });
-    }
-  }
-  for (k = 0; k < NR; k++) {
-    for (j = 0; j < 18; j++) {
-      var alongZ = -HALF + 20 + j * 39 + ((k * 19 + j * 13) % 17);
-      var sideX = ((k * 5 + j * 9) % 11 - 5) * 1.05;
-      if (Math.abs(sideX) > 6.6) continue;
-      var px = alongZ, pz = rc(k) + sideX;
-      if (!isFavelaStreet(px, pz)) continue;
-      var rr = 0.7 + ((k * 3 + j * 11) % 9) * 0.13;
-      var rim2 = new THREE.Mesh(new THREE.TorusGeometry(rr, 0.12, 5, 12), edgeMat);
-      rim2.rotation.x = -Math.PI / 2; rim2.position.set(px, 0.046, pz); scene.add(rim2);
-      var hole2 = new THREE.Mesh(new THREE.CircleGeometry(rr * 0.88, 12), holeMat);
-      hole2.rotation.x = -Math.PI / 2; hole2.position.set(px, 0.049, pz); scene.add(hole2);
-      roadHoles.push({ x: px, z: pz, r: rr, cooldown: 0 });
-    }
-  }
 }
 function buildRoads() {
   buildAsphalt();
@@ -1170,7 +1068,7 @@ function makeCar(kind) {
 }
 
 /* ---------- estado ---------- */
-var SAVE_KEY = 'cidade-do-grau-v1', savedMi = 0, savedFaction = '';
+var SAVE_KEY = 'cidade-do-grau-v1', savedMi = 0;
 var G = { money: 0, hp: 100, coins: 0, wd: 0, mounted: false, hour: 10.13, started: false, hitCd: 0, wallCd: 0, mult: 1, greenT: 0, armed: false,
   owned: ['cg160'], bike: 'cg160', helmet: true, weapons: [], weapon: '', done: 0, panel: false, phone: false, sleeping: false,
   bank: 0, bestWd: 0, runWd: 0, bestMult: 1, crashT: 0, q: 'high', shadows: true, sens: 1 };
@@ -1178,7 +1076,7 @@ var G = { money: 0, hp: 100, coins: 0, wd: 0, mounted: false, hour: 10.13, start
   try {
     var s = JSON.parse(localStorage.getItem(SAVE_KEY));
     if (!s) return;
-    G.money = Math.max(0, +s.m || 0); G.coins = Math.max(0, +s.c || 0); G.done = Math.max(0, +s.d || 0); savedMi = 0; savedFaction = typeof s.f === 'string' ? s.f : '';
+    G.money = Math.max(0, +s.m || 0); G.coins = Math.max(0, +s.c || 0); G.done = Math.max(0, +s.d || 0); savedMi = 0; 
     G.helmet = s.h !== false; G.weapons = Array.isArray(s.wp) ? s.wp.filter(function(id){return ['g17','m9','mp5','akm'].indexOf(id)>=0;}) : []; G.weapon = G.weapons.indexOf(s.wpn)>=0 ? s.wpn : (G.weapons[0] || '');
     G.bank = Math.max(0, +s.k || 0); G.bestWd = Math.max(0, +s.w || 0); G.bestMult = Math.max(1, +s.u || 1);
     if (s.q === 'high' || s.q === 'mid' || s.q === 'low') G.q = s.q;
@@ -1189,7 +1087,7 @@ var G = { money: 0, hp: 100, coins: 0, wd: 0, mounted: false, hour: 10.13, start
   } catch (e) {}
 })();
 function save() {
-  try { localStorage.setItem(SAVE_KEY, JSON.stringify({ m: Math.floor(G.money), c: G.coins, o: G.owned, b: G.bike, d: G.done, i: 0, f: playerFaction, h: G.helmet, k: Math.floor(G.bank), w: Math.floor(G.bestWd), u: G.bestMult, q: G.q, s: G.shadows, v: G.sens, wp: G.weapons, wpn: G.weapon })); } catch (e) {}
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify({ m: Math.floor(G.money), c: G.coins, o: G.owned, b: G.bike, d: G.done, i: 0, h: G.helmet, k: Math.floor(G.bank), w: Math.floor(G.bestWd), u: G.bestMult, q: G.q, s: G.shadows, v: G.sens, wp: G.weapons, wpn: G.weapon })); } catch (e) {}
 }
 
 /* ---------- polícia e histórinha da delegacia ---------- */
@@ -2072,33 +1970,10 @@ function updateCoins(dt) {
 }
 function started() { return G.started; }
 
-/* ---------- facções: objetivo inicial ---------- */
-var FACTIONS = [
-  {id:'TDB',name:'Tropa dos Brancos',x:bc(4),z:bc(5),color:0xe8e8e8,hex:'#e8e8e8'},
-  {id:'EFP',name:'Estilo Facção Pardal',x:bc(5),z:bc(4),color:0x29c46a,hex:'#29c46a'},
-  {id:'TDN',name:'Tropa dos Negos',x:bc(6),z:bc(5),color:0x202020,hex:'#202020'}
-];
-var playerFaction = savedFaction || '', factionObjects = [];
-function buildFactionMarkers(){
- FACTIONS.forEach(function(f){
-  var g=new THREE.Group(), pole=new THREE.Mesh(new THREE.CylinderGeometry(0.16,0.22,3.2,8),new THREE.MeshStandardMaterial({color:f.color,roughness:0.85}));
-  pole.position.set(0,1.6,-0.34);g.add(pole);
-  var ring=new THREE.Mesh(new THREE.TorusGeometry(2.6,0.16,8,28),new THREE.MeshBasicMaterial({color:f.color}));ring.rotation.x=Math.PI/2;ring.position.y=0.18;g.add(ring);
-  var sign=new THREE.Mesh(new THREE.BoxGeometry(3.6,1.05,0.18),new THREE.MeshStandardMaterial({color:f.color,roughness:0.9}));sign.position.set(0,3.05,0);g.add(sign);
-  var c=document.createElement('canvas');c.width=512;c.height=128;var ctx=c.getContext('2d');ctx.fillStyle=f.hex;ctx.fillRect(0,0,512,128);ctx.fillStyle=f.id==='TDB'?'#171717':'#ffffff';ctx.font='bold 64px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(f.id,256,65);
-  var tex=new THREE.CanvasTexture(c),label=new THREE.Mesh(new THREE.PlaneGeometry(3.45,0.86),new THREE.MeshBasicMaterial({map:tex}));label.position.set(0,3.05,0.101);g.add(label);
-  g.position.set(f.x + 32,0,f.z);scene.add(g);factionObjects.push(g);
- });
-}
-buildFactionMarkers();
-var cur={m:{type:'faction',text:'PRIMEIRA MISSÃO: procure uma facção e entre para TDB, EFP ou TDN.'}};
+var cur={m:{type:'none',text:'Explore a cidade e divirta-se!'}};
 var beacon=new THREE.Group();beacon.visible=false;scene.add(beacon);
-function startMission(){cur={m:{type:'faction',text:playerFaction?'Facção: '+playerFaction:'PRIMEIRA MISSÃO: procure uma facção e entre para TDB, EFP ou TDN.'}};beacon.visible=false;}
-function nearestFaction(){if(playerFaction)return null;var x=G.mounted?B.x:P.x,z=G.mounted?B.z:P.z,best=null,dist=1e9;FACTIONS.forEach(function(f){var d=Math.hypot(x-(f.x+32),z-f.z);if(d<dist){dist=d;best=f;}});return dist<9?best:null;}
-function joinFaction(f){if(!f||playerFaction)return;playerFaction=f.id;if(NET.joined)NET.sock.emit('faction:set',playerFaction);G.done++;save();$('mission').textContent='VOCÊ ENTROU PARA '+f.id+' — '+f.name+'!';say('BEM-VINDO À '+f.id+'!',3);lastMis='';startMission();}
-function tryJoinFaction(){if(!G.started||G.mounted||G.panel||arrest.active||playerFaction)return;joinFaction(nearestFaction());}
-var lastMis='';
-function updateMission(){if(!G.started||arrest.active)return;var f=nearestFaction(),txt=playerFaction?'FACÇÃO: '+playerFaction+' — '+(FACTIONS.filter(function(x){return x.id===playerFaction;})[0]||{}).name:f?'BASE '+f.id+' — toque em ENTRAR (ou E) para fazer parte.':'PRIMEIRA MISSÃO: procure uma facção e entre para TDB, EFP ou TDN.';if(txt!==lastMis){$('mission').textContent=txt;lastMis=txt;}}
+function startMission(){cur={m:{type:'none',text:'Explore a cidade e divirta-se!'} };beacon.visible=false;}
+function updateMission(){var el=$('mission');if(el)el.textContent='Explore a cidade e divirta-se!';}
 /* ---------- avisos ---------- */
 var toastT = 0;
 function say(text, secs) {
@@ -2135,13 +2010,7 @@ function drawMini() {
     q = pt(coins[i].m.position.x, coins[i].m.position.z);
     if (q[0] > 2 && q[0] < MS - 2 && q[1] > 2 && q[1] < MS - 2) g.fillRect(q[0] - 1.5, q[1] - 1.5, 3, 3);
   }
-  FACTIONS.forEach(function(f){
-    q=pt(f.x,f.z);
-    if(q[0]>7&&q[0]<MS-7&&q[1]>7&&q[1]<MS-7){
-      g.fillStyle=f.hex;g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.arc(q[0],q[1],6,0,Math.PI*2);g.fill();g.stroke();
-      g.fillStyle=f.id==='TDB'?'#171717':'#fff';g.font='bold 8px Arial';g.textAlign='center';g.textBaseline='middle';g.fillText(f.id,q[0],q[1]+0.5);
-    }
-  });
+  
   q = pt(DELEGACIA.tx, DELEGACIA.tz);
   q[0] = clamp(q[0], 7, MS - 7); q[1] = clamp(q[1], 7, MS - 7);
   g.fillStyle = '#2589ff'; g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.arc(q[0], q[1], 4.5, 0, 7); g.fill(); g.stroke();
@@ -2152,8 +2021,7 @@ function drawMini() {
     g.beginPath(); g.arc(q[0], q[1], 6, 0, Math.PI * 2); g.fill(); g.stroke();
     g.fillStyle = '#fff'; g.font = 'bold 9px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('A', q[0], q[1] + 0.5);
   }
-  /* Marcador da praia removido. */
-  q = pt(266,38); if(q[0]>4&&q[0]<MS-4&&q[1]>4&&q[1]<MS-4){g.fillStyle='#d83cff';g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.arc(q[0],q[1],6,0,7);g.fill();g.stroke();g.font='10px Arial';g.textAlign='center';g.fillText('🏘️',q[0],q[1]-8);}
+    q = pt(266,38); if(q[0]>4&&q[0]<MS-4&&q[1]>4&&q[1]<MS-4){g.fillStyle='#d83cff';g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.arc(q[0],q[1],6,0,7);g.fill();g.stroke();g.font='10px Arial';g.textAlign='center';g.fillText('🏘️',q[0],q[1]-8);}
   if (!G.mounted) { q = pt(B.x, B.z); g.fillStyle = '#3df0ff'; g.beginPath(); g.arc(q[0], q[1], 4, 0, 7); g.fill(); }
   if (cur && cur.m.type === 'goto') {
     var l = LM[cur.m.lm]; q = pt(l.tx, l.tz);
@@ -2177,7 +2045,7 @@ function drawMini() {
  var head=document.createElement('div');head.style.cssText='width:min(96vw,760px);display:flex;justify-content:space-between;align-items:center;font-weight:bold;font-size:18px';head.innerHTML='<span>🗺️ MAPA DA CIDADE</span>';
  var close=document.createElement('button');close.type='button';close.textContent='FECHAR ✕';close.style.cssText='border:0;border-radius:10px;padding:11px 16px;background:#e34b54;color:white;font-weight:bold;font-size:15px';close.onclick=function(){wrap.style.display='none';};head.appendChild(close);
  var cv=document.createElement('canvas');cv.width=760;cv.height=760;cv.style.cssText='width:min(94vw,calc(100vh - 115px));height:min(94vw,calc(100vh - 115px));max-width:760px;max-height:760px;object-fit:contain;border:2px solid white;border-radius:12px;background:#263447;touch-action:pan-y';
- var legend=document.createElement('div');legend.style.cssText='width:min(96vw,760px);font-size:13px;line-height:1.55;text-align:center';legend.textContent='⚪ TDB — Tropa dos Brancos • 🟢 EFP — Estilo Facção Pardal • ⚫ TDN — Tropa dos Negos  |  🥖 Padaria • 🛒 Mercado • 🍕 Pizzaria • 🏖️ Praia • 🏠 Casa • 🚓 Delegacia • 🏥 Hospital • 🛠️ Oficina';
+ var legend=document.createElement('div');legend.style.cssText='width:min(96vw,760px);font-size:13px;line-height:1.55;text-align:center';legend.textContent='🥖 Padaria • 🛒 Mercado • 🍕 Pizzaria • 🏖️ Praia • 🏠 Casa • 🚓 Delegacia • 🏥 Hospital • 🛠️ Oficina';
  wrap.appendChild(head);wrap.appendChild(cv);wrap.appendChild(legend);stage.appendChild(wrap);
  function drawBig(){
   var c=cv.getContext('2d'),w=cv.width,h=cv.height,minX=-HALF,maxX=HALF,minZ=-HALF,maxZ=HALF,scaleX=w/(maxX-minX),scaleZ=h/(maxZ-minZ);
@@ -2190,11 +2058,10 @@ function drawMini() {
    c.font='bold 17px Arial';c.textAlign='center';c.textBaseline='middle';c.fillStyle='#fff';c.fillText(emoji,px,py+1);
    c.font='bold 13px Arial';c.textBaseline='alphabetic';c.lineWidth=3;c.strokeStyle='#111';c.strokeText(label,px,py-16);c.fillStyle='#fff';c.fillText(label,px,py-16);
   }
-  FACTIONS.forEach(function(f){pin(f.x,f.z,f.id,'⚑',f.hex);});
+  
   var icons={'Vendinha de Armas':'🔫','Mercado':'🛒','Pizzaria':'🍕','Oficina':'🛠️','Casa Luxo':'🏡','Shopping':'🛍️','Delegacia':'🚓','Hospital':'🏥','Escola':'🏫'};
   LM.forEach(function(l){pin(l.tx,l.tz,l.name,icons[l.name]||'📍',l.col);});
-  /* Marcador da praia removido do mapa ampliado. */pin(266,38,'Favela de teste','🏘️','#b52bd6');pin(HOME.gx,HOME.gz,'Sua casa','🏠','#159fca');
-  pin(G.mounted?B.x:P.x,G.mounted?B.z:P.z,'VOCÊ','🛵','#08bcd4');
+    pin(G.mounted?B.x:P.x,G.mounted?B.z:P.z,'VOCÊ','🛵','#08bcd4');
  }
  function openMap(e){if(e){e.preventDefault();e.stopPropagation();}drawBig();wrap.style.display='flex';}
  mini.style.pointerEvents='auto';mini.style.cursor='pointer';mini.setAttribute('aria-label','Abrir mapa ampliado');mini.addEventListener('click',openMap);
@@ -2252,7 +2119,7 @@ function recalcKeys() {
 }
 window.addEventListener('keydown', function (e) {
   if (e.code === 'Space' || e.code.indexOf('Arrow') === 0) e.preventDefault();
-  if (!keys[e.code]) { keys[e.code] = true; if (e.code === 'KeyE') { tryJoinFaction(); actionKey(); } if (e.code === 'Space') jumpMaybe(); }
+  if (!keys[e.code]) { keys[e.code] = true; if (e.code === 'KeyE') actionKey(); if (e.code === 'Space') jumpMaybe(); }
   recalcKeys();
 });
 window.addEventListener('keyup', function (e) { keys[e.code] = false; recalcKeys(); });
@@ -2261,7 +2128,7 @@ function jx() { return clamp(IN.jx + IN.kx, -1, 1); }
 function jy() { return clamp(IN.jy + IN.ky, -1, 1); }
 
 /* ---------- celular, garagem, loja e capacete ---------- */
-var elPanel = $('panel'), elList = $('plist'), elTitle = $('ptitle'), elBack = $('pback'), bGar = $('bGar'), bHelm = $('bHelm'), bFaction = $('bFaction');
+var elPanel = $('panel'), elList = $('plist'), elTitle = $('ptitle'), elBack = $('pback'), bGar = $('bGar'), bHelm = $('bHelm');
 var elPhone = $('phone'), bPhone = $('bPhone'), bReset = $('bReset'), resetTimer = 0;
 var VIEW = '', FROM = '';
 var VTITLE = { veh: 'Veículos', houses: 'Casas', jobs: 'Trabalhos', bank: 'Banco', rank: 'Ranking', cfg: 'Config', online: 'Online', weapons: 'Loja de armas' };
@@ -2312,11 +2179,7 @@ function viewVeh() {
   return h;
 }
 function viewHouses() { return row('#ffd23f', 'Minha casa', 'Casa com garagem para a sua moto', pbtn('IR PARA CASA', 'home')); }
-function viewJobs() {
-  var h = row('#ffc83d','Sua facção',playerFaction || 'Ainda não entrou em nenhuma facção','');
-  FACTIONS.forEach(function(f){ h += row(f.hex,f.id,f.name,playerFaction===f.id?'MEMBRO':'Vá até a base para entrar'); });
-  return h + note('A primeira missão é encontrar uma das três bases e escolher sua facção.');
-}
+function viewJobs() { return note('Explore a cidade, faça manobras, complete atividades e melhore sua moto.'); }
 
 function viewWeapons() {
   var catalog=[['g17','Glock 17','Pistola',850,'#64748b'],['m9','Beretta M9','Pistola',950,'#94a3b8'],['rev','Smith & Wesson Model 10','Revólver',1100,'#78716c'],['mp5','Heckler & Koch MP5','Submetralhadora',2200,'#475569'],['uzi','IMI Uzi','Submetralhadora',2450,'#52525b'],['akm','AKM','Fuzil',3000,'#a16207'],['m4','Colt M4A1','Fuzil',3900,'#166534'],['shotgun','Remington 870','Escopeta',2800,'#92400e'],['sniper','Remington 700','Rifle de precisão',5200,'#0f766e']],h=note('Armas disponíveis na vendinha. Modelos e desempenho adaptados ao jogo.');
@@ -2363,7 +2226,7 @@ function resetSave() {
   try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
   if (G.mounted) dismount(true);
   G.money = 0; G.bank = 0; G.coins = 0; G.done = 0; G.owned = ['cg160']; G.helmet = true; G.bestWd = 0; G.bestMult = 1; G.wd = 0; G.runWd = 0;
-  playerFaction = ''; G.weapons=[]; G.weapon=''; factionCombatants.forEach(function(c){scene.remove(c.m.g);}); factionCombatants=[]; buildFactionCombat(); setBike('cg160'); pl.setHelmet(true); helmLabel(); netProfile();
+  G.weapons=[]; G.weapon=''; setBike('cg160'); pl.setHelmet(true); helmLabel(); netProfile();
   P.x = 24; P.z = 11; P.h = 0; CAM.yaw = 0; G.hp = 100;
   startMission(); lastMis = '';
   togglePhone(false); say('Progresso apagado', 1.6); save();
@@ -2506,19 +2369,6 @@ function updateRide(dt) {
   var direction = reverse ? -1 : 1;
   B.x += Math.sin(B.h) * sp * dt * direction; B.z += Math.cos(B.h) * sp * dt * direction;
   var hit = pushOut(B, 0.9);
-  roadHoleCooldown = Math.max(0, roadHoleCooldown - dt);
-  roadBumpT = Math.max(0, roadBumpT - dt);
-  if (roadHoleCooldown <= 0 && sp > 2) {
-    for (var rh = 0; rh < roadHoles.length; rh++) {
-      var pothole = roadHoles[rh], pdx = B.x - pothole.x, pdz = B.z - pothole.z;
-      if (pdx * pdx + pdz * pdz < Math.pow(pothole.r + 0.72, 2)) {
-        roadHoleCooldown = 0.48; roadBumpT = 0.24;
-        B.speed = Math.max(0, B.speed - Math.min(5.5, 1.2 + sp * 0.12));
-        B.omega += 2.2; B.theta = Math.min(78, B.theta + 2.5);
-        break;
-      }
-    }
-  }
   if (hit && sp > 9 && G.wallCd <= 0) {
     G.wallCd = 1.0;
     if (sp >= 12) hurt(Math.min(24, 8 + sp * 0.45), 0, 0, sp);
@@ -2528,7 +2378,7 @@ function updateRide(dt) {
   P.x = B.x; P.z = B.z; P.h = B.h;
 }
 function syncBike(dt) {
-  B.root.position.set(B.x, roadBumpT > 0 ? Math.sin((0.24 - roadBumpT) / 0.24 * Math.PI) * 0.20 : 0, B.z);
+  B.root.position.set(B.x, 0, B.z);
   B.root.rotation.y = B.h;
   B.root.rotation.z = G.mounted ? -jx() * Math.min(1, B.speed / 20) * 0.35 : 0;
   B.pivot.rotation.x = -B.theta * Math.PI / 180;
@@ -2594,8 +2444,6 @@ function updateHud() {
   if (hp !== lastHp) { $('hp').textContent = hp; $('hpbar').style.width = hp + '%'; lastHp = hp; }
   var showShoot=G.started&&!G.panel&&!arrest.active&&!G.mounted&&!!G.weapon;
   if(shootButton.style.display!==(showShoot?'block':'none'))shootButton.style.display=showShoot?'block':'none';
-  var showFaction = G.started && !G.mounted && !G.panel && !arrest.active && !playerFaction && !!nearestFaction();
-  if (bFaction.hidden === showFaction) bFaction.hidden = !showFaction;
   var showAct = G.started && !arrest.active && (G.mounted ? B.speed < 12 : nearBike());
   if (bAct.hidden === showAct) bAct.hidden = !showAct;
   bAct.textContent = G.mounted ? 'DESCER' : 'MONTAR';
@@ -2604,10 +2452,8 @@ function updateHud() {
   else if (G.started && bed && !nightNow()) hint = 'Só dá para dormir à noite';
   else if (showSl) hint = 'Toque em DORMIR (ou tecla Z) para dormir até de manhã';
   else if (showWeaponShop) hint = 'Toque em COMPRAR para escolher suas armas.';
-  else if (showFaction) hint = 'Você encontrou uma facção! Toque em ENTRAR ou aperte E.';
   else if (G.started && !G.mounted && nearBike()) hint = 'Toque em MONTAR (ou tecla E) para subir na moto';
   else if (G.started && !G.mounted && nearGarage() && !G.panel) hint = 'Toque em GARAGEM para trocar de moto ou de capacete';
-  else if (G.started && !G.mounted && !playerFaction && !nearestFaction()) hint = 'Procure uma das três bases de facção pelo mapa';
   else if (G.started && G.mounted && !G.armed && B.speed > 8) hint = 'Segure GRAU para empinar';
   if (hint !== lastHint) { $('hint').textContent = hint; lastHint = hint; }
 }
@@ -2787,10 +2633,9 @@ function netMake(it) {
   var c = it.c % 8, pp = makePerson(NPAL.shirt[c], NPAL.skin[c], NPAL.stripe[c], NPAL.helm[c]);
   pp.setHelmet(!!it.h); pp.g.rotation.order = 'YXZ'; pp.g.visible = false; scene.add(pp.g); shade(pp.g);
   var spec = findBike(it.b), bk = buildBike(spec); bk.root.visible = false;
-  return { id: it.i, name: it.n, faction: it.f || '', bike: it.b, helmet: !!it.h, col: c, pp: pp, bk: bk, spec: spec, buf: [], spin: 0, pos: [0, 0], label: netLabel(it.n), seen: false, hp:100, dead:false };
+  return { id: it.i, name: it.n, bike: it.b, helmet: !!it.h, col: c, pp: pp, bk: bk, spec: spec, buf: [], spin: 0, pos: [0, 0], label: netLabel(it.n), seen: false, hp:100, dead:false };
 }
 function netUpdateInfo(r, it) {
-  r.faction = it.f || '';
   if (it.b !== r.bike) {
     if (r.pp.g.parent === r.bk.inner) { scene.add(r.pp.g); resetPose(r.pp); }
     scene.remove(r.bk.root);
@@ -2912,7 +2757,7 @@ function netMini(g, pt) {
 
 /* ---------- conexão ---------- */
 function netHello(cb) {
-  NET.sock.timeout(6000).emit('hello', { token: NET.token, name: NET.name, bike: G.bike, helmet: G.helmet, faction: playerFaction }, function (err, r) {
+  NET.sock.timeout(6000).emit('hello', { token: NET.token, name: NET.name, bike: G.bike, helmet: G.helmet }, function (err, r) {
     if (err) { if (cb) cb('timeout'); return; }
     if (r && r.ok) {
       NET.joined = true; NET.id = r.id; NET.color = r.color || 0; NET.online = r.online || 1; NET.name = r.name || NET.name; NET.rosterReady = false;
@@ -3248,31 +3093,8 @@ function updateGameAudio(dt) {
 
 /* ---------- facções, tiroteios e loja de armas ---------- */
 var GUNS={g17:{name:'Glock 17',damage:24,range:38,rate:0.42},m9:{name:'Beretta M9',damage:22,range:36,rate:0.38},rev:{name:'S&W Model 10',damage:34,range:32,rate:0.72},mp5:{name:'MP5',damage:15,range:48,rate:0.13},uzi:{name:'IMI Uzi',damage:13,range:40,rate:0.11},akm:{name:'AKM',damage:20,range:58,rate:0.19},m4:{name:'M4A1',damage:19,range:64,rate:0.16},shotgun:{name:'Remington 870',damage:62,range:22,rate:0.9},sniper:{name:'Remington 700',damage:85,range:95,rate:1.35}};
-var factionCombatants=[],playerShotCd=0;
+var playerShotCd=0;
 var shootButton=document.createElement('button');shootButton.type='button';shootButton.id='bShoot';shootButton.textContent='ATIRAR';shootButton.style.cssText='position:absolute;z-index:9;left:50%;bottom:18px;transform:translateX(-50%);min-width:92px;height:58px;border:3px solid #fff;border-radius:15px;background:#b91c1c;color:#fff;font:900 15px Arial;display:none;touch-action:manipulation;';$('stage').appendChild(shootButton);
-function makeCombatant(team,x,z){
- var police=team==='POLÍCIA',f=FACTIONS.find(function(q){return q.id===team;}),m=makePerson(police?'#173b78':(f?f.hex:'#555'),pick(SKINS),police?'#e5e7eb':null,null,Math.random()<0.35?'female':'male');
- var gun=new THREE.Group();addBox(gun,mat('#252525'),0.16,0.13,0.62,0,0,0);gun.position.set(0.38,1.27,0.24);m.body.add(gun);
- m.g.position.set(x,0,z);scene.add(m.g);shade(m.g);return {m:m,team:team,hp:100,x:x,z:z,cd:rnd(0.2,2),respawn:0};
-}
-var combatNightActive=false, npcPlayerHitAt={};
-function buildFactionCombat(){
- /* 15 integrantes em cada facção: distribuídos em dois anéis ao redor da base. */
- FACTIONS.forEach(function(f){
-  for(var i=0;i<15;i++){
-   var a=i*Math.PI*2/15,rad=i<8?6:11;
-   var c=makeCombatant(f.id,f.x+32+Math.cos(a)*rad,f.z+Math.sin(a)*rad);
-   c.m.g.visible=false;factionCombatants.push(c);
-  }
- });
- /* Grupo policial também reforçado para 15 agentes. */
- for(var j=0;j<15;j++){
-  var a=j*Math.PI*2/15,rad=j<8?7:12;
-  var c=makeCombatant('POLÍCIA',DELEGACIA.tx+Math.cos(a)*rad,DELEGACIA.tz+Math.sin(a)*rad);
-  c.m.g.visible=false;factionCombatants.push(c);
- }
-}
-buildFactionCombat();
 function combatTracer(x1,z1,x2,z2,color){
  var geo=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(x1,1.45,z1),new THREE.Vector3(x2,1.35,z2)]),line=new THREE.Line(geo,new THREE.LineBasicMaterial({color:color||0xffd166,transparent:true,opacity:0.9}));
  scene.add(line);setTimeout(function(){scene.remove(line);geo.dispose();line.material.dispose();},110);
@@ -3291,99 +3113,22 @@ function combatShotBlocked(x1,z1,x2,z2){
  }
  return false;
 }
-function combatHit(c,damage,byPlayer){var wasAlive=c.hp>0;c.hp=Math.max(0,c.hp-damage);if(c.hp===0&&wasAlive){c.m.g.visible=false;c.respawn=24;say(c.team==='POLÍCIA'?'POLICIAL FORA DE COMBATE':'INTEGRANTE FORA DE COMBATE',1.1);if(c.team==='POLÍCIA'&&byPlayer){var activePolice=factionCombatants.filter(function(u){return u.team==='POLÍCIA'&&u.hp>0;}).length;var reinforcements=Math.min(2,Math.max(0,18-activePolice));for(var ri=0;ri<reinforcements;ri++){var ang=Math.random()*Math.PI*2,rad=7+Math.random()*4;var backup=makeCombatant('POLÍCIA',c.x+Math.cos(ang)*rad,c.z+Math.sin(ang)*rad);backup.m.g.visible=combatNightActive;factionCombatants.push(backup);}say('VOCÊ ABATEU UM POLICIAL! REFORÇOS ESTÃO CHEGANDO!',3.2);}}}
-function combatPointBlocked(x,z,r){
- for(var i=0;i<boxes.length;i++){var b=boxes[i],qx=clamp(x,b.minX,b.maxX),qz=clamp(z,b.minZ,b.maxZ),dx=x-qx,dz=z-qz;if(dx*dx+dz*dz<r*r)return true;}
- for(var j=0;j<circles.length;j++){var o=circles[j],cx=x-o.x,cz=z-o.z,rr=r+o.r;if(cx*cx+cz*cz<rr*rr)return true;}
- return false;
-}
-function combatMoveToward(c,dx,dz,dist,step){
- if(step<=0.001)return false;
- var base=Math.atan2(dx,dz),angles=[0,0.45,-0.45,0.9,-0.9,1.35,-1.35,1.8,-1.8,2.35,-2.35,Math.PI],best=null,bestScore=Infinity;
- for(var i=0;i<angles.length;i++){
-  var a=base+angles[i],test={x:c.x+Math.sin(a)*step,z:c.z+Math.cos(a)*step};
-  pushOut(test,0.78);
-  if(combatPointBlocked(test.x,test.z,0.72))continue;
-  var moved=Math.hypot(test.x-c.x,test.z-c.z);if(moved<Math.min(0.12,step*0.18))continue;
-  var progress=dx*(test.x-c.x)+dz*(test.z-c.z),score=-progress+Math.abs(angles[i])*step*1.7+(step-moved)*2.5;
-  if(score<bestScore){bestScore=score;best=test;}
- }
- if(!best){
-  var escape={x:c.x,z:c.z};pushOut(escape,0.82);
-  if(Math.hypot(escape.x-c.x,escape.z-c.z)>0.04&&!combatPointBlocked(escape.x,escape.z,0.72))best=escape;
- }
- if(!best){animatePerson(c.m,0,0.05,false);return false;}
- var mx=best.x-c.x,mz=best.z-c.z;c.x=best.x;c.z=best.z;c.m.g.position.set(c.x,0,c.z);
- c.m.g.rotation.y=Math.atan2(mx,mz);animatePerson(c.m,8.5,Math.min(0.05,step/8.5),false);return true;
-}
-function updateFactionCombat(dt){
- var night=G.started&&lumAt(G.hour)<0.3;
- if(!night){
-  if(combatNightActive){combatNightActive=false;factionCombatants.forEach(function(c){c.m.g.visible=false;});}
-  return;
- }
- if(!combatNightActive){combatNightActive=true;factionCombatants.forEach(function(c){if(c.hp>0)c.m.g.visible=true;});say('ANOITECEU! TODAS AS FACÇÕES E A POLÍCIA ENTRARAM EM GUERRA!',4.2);}
- var alive=factionCombatants.filter(function(c){return c.hp>0;});
- factionCombatants.forEach(function(c){
-  if(c.hp<=0){c.respawn-=dt;if(c.respawn<=0){c.hp=100;c.m.g.visible=true;c.cd=0.2;}return;}
-  var target=null,best=Infinity,targetKind='npc';
-  alive.forEach(function(t){if(t===c||t.hp<=0||c.team===t.team)return;var d=Math.hypot(c.x-t.x,c.z-t.z);if(d<best){best=d;target=t;targetKind='npc';}});
-  var px=G.mounted?B.x:P.x,pz=G.mounted?B.z:P.z;
-  if(c.team!==playerFaction){var pd=Math.hypot(c.x-px,c.z-pz);if(pd<best){best=pd;target={x:px,z:pz,local:true};targetKind='local';}}
-  if(NET.joined){for(var rid in REMOTE){var rr=REMOTE[rid];if(!rr.seen||rr.dead||!rr.faction||rr.faction===c.team)continue;var rd=Math.hypot(c.x-rr.pos[0],c.z-rr.pos[1]);if(rd<best){best=rd;target={x:rr.pos[0],z:rr.pos[1],remote:rr};targetKind='remote';}}}
-  if(!target){animatePerson(c.m,0,dt,false);return;}
-  var dx=target.x-c.x,dz=target.z-c.z,dist=Math.hypot(dx,dz);
-  if(dist>4.8){var step=Math.min(dist-4.8,8.5*dt);combatMoveToward(c,dx,dz,dist,step);}
-  else{c.m.g.rotation.y=Math.atan2(dx,dz);animatePerson(c.m,0,dt,false);}
-  c.cd-=dt;
-  if(c.cd<=0&&dist<=34){
-   if(combatShotBlocked(c.x,c.z,target.x,target.z))c.cd=0.22;
-   else{
-    c.cd=rnd(0.65,1.35);combatTracer(c.x,c.z,target.x,target.z,c.team==='POLÍCIA'?0x60a5fa:0xffc857);playGunshotSound(c.x,c.z,'normal');
-    var damage=8+Math.floor(Math.random()*10);
-    if(targetKind==='npc')combatHit(target,damage);
-    else if(targetKind==='local'){var hitNow=performance.now(),hitKey=c.team;if(hitNow-(npcPlayerHitAt[hitKey]||0)>650){npcPlayerHitAt[hitKey]=hitNow;hurt(damage,c.x-px,c.z-pz,5);}}
-    else if(NET.joined)NET.sock.emit('npc:shoot',{target:target.remote.id,team:c.team,damage:damage});
-   }
-  }else if(c.cd<0)c.cd=0;
- });
-}
+
 function firePlayerWeapon(){
- if(!G.started||G.panel||arrest.active||G.mounted)return;if(!G.weapon){say('Compre uma arma na loja do celular.',1.4);return;}
- if(playerShotCd>0)return;var gun=GUNS[G.weapon];playerShotCd=gun.rate;
- var target=null,shotStart,shotEnd,px=P.x,pz=P.z,dx=Math.sin(P.h),dz=Math.cos(P.h);
- if(cameraMode==='first'){
-  camera.updateMatrixWorld(true);
-  var rayDir=new THREE.Vector3();camera.getWorldDirection(rayDir);
-  shotStart=camera.position.clone();var best=gun.range;
-  factionCombatants.forEach(function(c){
-   if(c.hp<=0||!c.m.g.visible||c.team===playerFaction)return;
-   var point=new THREE.Vector3(c.x,1.05,c.z),to=point.clone().sub(shotStart),along=to.dot(rayDir);
-   if(along<=0||along>gun.range)return;
-   var miss=to.sub(rayDir.clone().multiplyScalar(along)).length();
-   if(miss<1.15&&along<best&&!combatShotBlocked(shotStart.x,shotStart.z,c.x,c.z)){best=along;target=c;}
-  });
-  shotEnd=target?new THREE.Vector3(target.x,1.05,target.z):shotStart.clone().add(rayDir.multiplyScalar(gun.range));
- }else{
-  var best=gun.range;
-  factionCombatants.forEach(function(c){
-   if(c.hp<=0||!c.m.g.visible||c.team===playerFaction)return;
-   var vx=c.x-px,vz=c.z-pz,d=Math.hypot(vx,vz),dot=(vx*dx+vz*dz)/(d||1);
-   if(d<best&&dot>0.62&&!combatShotBlocked(px,pz,c.x,c.z)){best=d;target=c;}
-  });
-  shotStart=new THREE.Vector3(px,1.35,pz);
-  shotEnd=target?new THREE.Vector3(target.x,1.05,target.z):new THREE.Vector3(px+dx*gun.range,1.35,pz+dz*gun.range);
- }
+ if(!G.started||G.panel||arrest.active||G.mounted)return;
+ if(!G.weapon){say('Compre uma arma na loja do celular.',1.4);return;}
+ if(playerShotCd>0)return;
+ var gun=GUNS[G.weapon];if(!gun)return;playerShotCd=gun.rate;
+ var px=P.x,pz=P.z,dx=Math.sin(P.h),dz=Math.cos(P.h),shotStart,shotEnd;
+ if(cameraMode==='first'){camera.updateMatrixWorld(true);var rayDir=new THREE.Vector3();camera.getWorldDirection(rayDir);shotStart=camera.position.clone();shotEnd=shotStart.clone().add(rayDir.multiplyScalar(gun.range));}
+ else{shotStart=new THREE.Vector3(px,1.35,pz);shotEnd=new THREE.Vector3(px+dx*gun.range,1.35,pz+dz*gun.range);}
  playGunshotSound(px,pz,G.weapon==='shotgun'||G.weapon==='sniper'?'heavy':(G.weapon==='mp5'||G.weapon==='uzi'?'rapid':'normal'));
  combatTracer(shotStart.x,shotStart.z,shotEnd.x,shotEnd.z,0xffe08a);
- if(target){combatHit(target,gun.damage,true);say(target.team==='POLÍCIA'?'POLICIAL ATINGIDO! -'+gun.damage+' HP':gun.name+' • alvo atingido',0.8);}
- else if(NET.joined){
+ if(NET.joined){
   var remoteTarget=null,remoteBest=gun.range;
   for(var rid in REMOTE){var rr=REMOTE[rid];if(!rr.seen||rr.dead)continue;var rx=rr.pos[0]-px,rz=rr.pos[1]-pz,rd=Math.hypot(rx,rz);if(rd>=remoteBest||rd<0.1||combatShotBlocked(px,pz,rr.pos[0],rr.pos[1]))continue;
    if(cameraMode==='first'){var rp=new THREE.Vector3(rr.pos[0],1.05,rr.pos[1]),rt=rp.clone().sub(shotStart),ra=rt.dot(rayDir);if(ra<=0||ra>gun.range||rt.sub(rayDir.clone().multiplyScalar(ra)).length()>1.35)continue;}
-   else if((rx*dx+rz*dz)/rd<0.62)continue;
-   remoteBest=rd;remoteTarget=rr;
-  }
+   else if((rx*dx+rz*dz)/rd<0.62)continue;remoteBest=rd;remoteTarget=rr;}
   if(remoteTarget){NET.sock.emit('pvp:shoot',{target:remoteTarget.id,damage:gun.damage,range:gun.range});shotEnd=new THREE.Vector3(remoteTarget.pos[0],1.05,remoteTarget.pos[1]);combatTracer(shotStart.x,shotStart.z,shotEnd.x,shotEnd.z,0xffe08a);say('DISPARO ENVIADO AO JOGADOR '+remoteTarget.name,0.8);}
   else say('Disparo bloqueado pela parede ou sem alvo na mira.',0.75);
  }else say('Disparo bloqueado pela parede ou sem alvo na mira.',0.75);
@@ -3405,7 +3150,7 @@ function frame(now) {
   syncBike(dt);
   if (wasArmed && !G.armed) { if (G.runWd > G.bestWd) { G.bestWd = G.runWd; save(); } G.runWd = 0; }
   wasArmed = G.armed; updateDoor(dt); updateHome(dt);
-  updateSignals(); updateRedLight(dt); updateDistrict(); updateCars(dt); updatePeds(dt); updatePolice(dt); updateFactionCombat(dt); updateShopDoor(dt); updateShopVendor(dt); updateGameAudio(dt); updateBeach(dt); updateCoins(dt); updateMission(); updateSky(dt); updateCamera(dt);
+  updateSignals(); updateRedLight(dt); updateDistrict(); updateCars(dt); updatePeds(dt); updatePolice(dt); updateShopDoor(dt); updateShopVendor(dt); updateGameAudio(dt); updateBeach(dt); updateCoins(dt); updateMission(); updateSky(dt); updateCamera(dt);
   netTick(dt);
   renderer.render(scene, camera);
   updateHud(); drawMini();
@@ -3418,13 +3163,12 @@ function frame(now) {
   }
   requestAnimationFrame(frame);
 }
-bFaction.addEventListener('pointerdown', function(e){e.preventDefault();joinFaction(nearestFaction());});
 bWeaponShop.addEventListener('pointerdown',function(e){e.preventDefault();useWeaponShop();});
 $('bView').addEventListener('click',function(){cameraMode=cameraMode==='third'?'first':'third';stage.classList.toggle('first-person',cameraMode==='first');$('bView').textContent=cameraMode==='first'?'3ª PESSOA':'1ª PESSOA';if(cameraMode==='third')pl.g.visible=true;});
 bSleep.addEventListener('pointerdown', function (e) { e.preventDefault(); startSleep(); });
 bSleep.addEventListener('contextmenu', function (e) { e.preventDefault(); });
 window.addEventListener('keydown', function (e) { if (e.code === 'KeyZ') startSleep(); });
-$('go').addEventListener('click', function () { initGameAudio(); G.started = true; elStart.hidden = true; if (!cur) startMission(); });
+$('go').addEventListener('click', function () { initGameAudio(); G.started = true; elStart.hidden = true; startMission(); });
 setBike(G.bike); pl.setHelmet(G.helmet); helmLabel(); applyQuality();
 setInterval(save, 10000);
 startMission();
