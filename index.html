@@ -2516,18 +2516,6 @@ function syncBike(dt) {
 }
 
 /* ---------- câmera, dia e noite ---------- */
-var cameraBlockRay = new THREE.Raycaster();
-function isCharacterObject(obj) {
-  for (var p = obj; p; p = p.parent) if (p.userData && p.userData.isCharacter) return true;
-  return false;
-}
-function firstWorldBlock(origin, direction, maxDistance) {
-  cameraBlockRay.set(origin, direction);
-  cameraBlockRay.near = 0.18; cameraBlockRay.far = maxDistance;
-  var hits = cameraBlockRay.intersectObjects(scene.children, true);
-  for (var i = 0; i < hits.length; i++) if (!isCharacterObject(hits[i].object)) return hits[i];
-  return null;
-}
 function updateCamera(dt) {
   var tx = G.mounted ? B.x : P.x, tz = G.mounted ? B.z : P.z, ty = G.mounted ? 1.3 : 1.2 + P.y;
   if (arrest.active && arrest.unit) {
@@ -2542,17 +2530,12 @@ function updateCamera(dt) {
   var cx = firstPerson ? tx+Math.sin(CAM.yaw)*0.18 : tx-Math.sin(CAM.yaw)*back;
   var cy = firstPerson ? ty+0.38 : ty+up;
   var cz = firstPerson ? tz-Math.cos(CAM.yaw)*0.18 : tz-Math.cos(CAM.yaw)*back;
-  var target = new THREE.Vector3(tx, ty + 0.48, tz);
-  var desired = new THREE.Vector3(cx, cy, cz);
-  var ray = desired.clone().sub(target), rayLength = ray.length();
-  if (rayLength > 0.2) {
-    ray.normalize();
-    var block = firstWorldBlock(target, ray, rayLength);
-    if (block && block.distance < rayLength - 0.12) {
-      var safeDistance = Math.max(0.12, block.distance - 0.22);
-      desired.copy(target).addScaledVector(ray, safeDistance);
-      cx = desired.x; cy = desired.y; cz = desired.z;
-    }
+  if (!firstPerson && !G.mounted && tx > 11.4 && tx < 26.6 && tz > 14.4 && tz < 25.6) {
+    var dx = cx - tx, dy = cy - ty, dz = cz - tz, k = 1;
+    if (dx > 0.001) k = Math.min(k, (26.4 - tx) / dx); else if (dx < -0.001) k = Math.min(k, (11.6 - tx) / dx);
+    if (dz > 0.001) k = Math.min(k, (25.4 - tz) / dz); else if (dz < -0.001) k = Math.min(k, (14.6 - tz) / dz);
+    if (dy > 0.001) k = Math.min(k, (3.7 - ty) / dy);
+    k = Math.max(0.14, k); cx = tx + dx * k; cy = ty + dy * k; cz = tz + dz * k;
   }
   camera.position.set(cx, cy, cz);
   camera.lookAt(firstPerson?tx+Math.sin(CAM.yaw)*12:tx, firstPerson?ty+0.30:ty+0.5, firstPerson?tz-Math.cos(CAM.yaw)*12:tz);
@@ -3225,7 +3208,7 @@ function updateFactionCombat(dt){
   if(c.hp<=0){c.respawn-=dt;if(c.respawn<=0){c.hp=100;c.m.g.visible=true;}return;}
   c.cd-=dt;if(c.cd>0)return;var target=null,best=55;
   alive.forEach(function(t){if(t===c||c.team===t.team)return;var d=Math.hypot(c.x-t.x,c.z-t.z);if(d<best){best=d;target=t;}});
-  if(target){var dx=target.x-c.x,dz=target.z-c.z,dist=Math.hypot(dx,dz);c.m.g.rotation.y=Math.atan2(dx,dz);if(dist>34){var step=Math.min(dist-34,5.5*dt),oldX=c.x,oldZ=c.z;c.x+=dx/dist*step;pushOut(c,0.58);var movedX=c.x-oldX;c.z+=dz/dist*step;pushOut(c,0.58);if(Math.hypot(c.x-oldX,c.z-oldZ)<0.01){c.x=oldX;c.z=oldZ;c.cd=0.35;}else c.cd=0.08;c.m.g.position.set(c.x,0,c.z);animatePerson(c.m,5.5,dt,false);}else{var muzzle=new THREE.Vector3(c.x,1.45,c.z),aim=new THREE.Vector3(target.x,1.35,target.z),vec=aim.clone().sub(muzzle),len=vec.length(),block=firstWorldBlock(muzzle,vec.normalize(),Math.max(0.1,len-0.65));if(!block||block.distance>=len-0.65){c.cd=rnd(1.0,2.1);combatTracer(c.x,c.z,target.x,target.z,c.team==='POLÍCIA'?0x60a5fa:0xffc857);combatHit(target,8+Math.floor(Math.random()*10));}else{c.cd=0.25;}}}
+  if(target){var dx=target.x-c.x,dz=target.z-c.z,dist=Math.hypot(dx,dz);c.m.g.rotation.y=Math.atan2(dx,dz);if(dist>34){var step=Math.min(dist-34,5.5*dt),oldX=c.x,oldZ=c.z;c.x+=dx/dist*step;pushOut(c,0.58);var movedX=c.x-oldX;c.z+=dz/dist*step;pushOut(c,0.58);if(Math.hypot(c.x-oldX,c.z-oldZ)<0.01){c.x=oldX;c.z=oldZ;c.cd=0.35;}else c.cd=0.08;c.m.g.position.set(c.x,0,c.z);animatePerson(c.m,5.5,dt,false);}else{c.cd=rnd(1.0,2.1);combatTracer(c.x,c.z,target.x,target.z,c.team==='POLÍCIA'?0x60a5fa:0xffc857);combatHit(target,8+Math.floor(Math.random()*10));}}
  });
 }
 function firePlayerWeapon(){
@@ -3241,12 +3224,12 @@ function firePlayerWeapon(){
    var point=new THREE.Vector3(c.x,1.35,c.z),to=point.clone().sub(shotStart),along=to.dot(rayDir);
    if(along<=0||along>gun.range)return;
    var miss=to.sub(rayDir.clone().multiplyScalar(along)).length();
-   if(miss<0.78&&along<best){var wall=firstWorldBlock(shotStart,rayDir.clone(),along-0.35);if(!wall||wall.distance>=along-0.35){best=along;target=c;}}
+   if(miss<0.78&&along<best){best=along;target=c;}
   });
   shotEnd=target?new THREE.Vector3(target.x,1.35,target.z):shotStart.clone().add(rayDir.multiplyScalar(gun.range));
  }else{
   var best=gun.range;
-  factionCombatants.forEach(function(c){if(c.hp<=0||c.team===playerFaction)return;var vx=c.x-px,vz=c.z-pz,d=Math.hypot(vx,vz),dot=(vx*dx+vz*dz)/(d||1);if(d<best&&dot>0.82){var from=new THREE.Vector3(px,1.35,pz),dir=new THREE.Vector3(vx,0,vz).normalize(),wall=firstWorldBlock(from,dir,d-0.65);if(!wall||wall.distance>=d-0.65){best=d;target=c;}}});
+  factionCombatants.forEach(function(c){if(c.hp<=0||c.team===playerFaction)return;var vx=c.x-px,vz=c.z-pz,d=Math.hypot(vx,vz),dot=(vx*dx+vz*dz)/(d||1);if(d<best&&dot>0.82){best=d;target=c;}});
   shotStart=new THREE.Vector3(px,1.35,pz);
   shotEnd=target?new THREE.Vector3(target.x,1.35,target.z):new THREE.Vector3(px+dx*gun.range,1.35,pz+dz*gun.range);
  }
