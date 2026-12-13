@@ -3072,6 +3072,17 @@ function playBeachNoise(duration,cutoff,volume){
 }
 function playBeachStep(){playBeachNoise(0.18,1450,0.28);playTone(125,0.12,'sine',0.10,78);}
 function playWaterSplash(){playBeachNoise(0.48,2600,0.24);playTone(360,0.24,'sine',0.08,105);playTone(210,0.36,'triangle',0.055,85);}
+function playGunshotSound(x,z,kind){
+ if(!gameAudio.ctx||!gameAudio.noiseBuffer)return;
+ var px=G.mounted?B.x:P.x,pz=G.mounted?B.z:P.z,d=Math.hypot(px-x,pz-z);
+ if(d>115)return;
+ var c=gameAudio.ctx,now=c.currentTime,atten=Math.max(0.12,1-d/125),src=c.createBufferSource(),filter=c.createBiquadFilter(),gain=c.createGain();
+ src.buffer=gameAudio.noiseBuffer;src.playbackRate.value=kind==='heavy'?0.72:kind==='rapid'?1.18:0.92;
+ filter.type='lowpass';filter.frequency.setValueAtTime(kind==='heavy'?2100:kind==='rapid'?4800:3400,now);filter.Q.value=0.7;
+ gain.gain.setValueAtTime(0.0001,now);gain.gain.exponentialRampToValueAtTime((kind==='heavy'?0.30:0.22)*atten,now+0.004);gain.gain.exponentialRampToValueAtTime(0.0001,now+0.19);
+ src.connect(filter);filter.connect(gain);gain.connect(gameAudio.master);src.start(now,0,0.21);
+ var thump=c.createOscillator(),tg=c.createGain();thump.type='triangle';thump.frequency.setValueAtTime(kind==='heavy'?105:145,now);thump.frequency.exponentialRampToValueAtTime(42,now+0.11);tg.gain.setValueAtTime(0.0001,now);tg.gain.exponentialRampToValueAtTime(0.12*atten,now+0.005);tg.gain.exponentialRampToValueAtTime(0.0001,now+0.12);thump.connect(tg);tg.connect(gameAudio.master);thump.start(now);thump.stop(now+0.14);
+}
 var beachStepTimer=0,beachWasInWater=false,waterSoundTimer=0;
 function updateBeachFootAudio(dt,moving){
  var x=P.x,z=P.z,inWater=x>=BEACH.waterStart&&x<=BEACH.maxX&&z>=BEACH.minZ&&z<=BEACH.maxZ;
@@ -3206,9 +3217,9 @@ function updateFactionCombat(dt){
  var alive=factionCombatants.filter(function(c){return c.hp>0;});
  factionCombatants.forEach(function(c){
   if(c.hp<=0){c.respawn-=dt;if(c.respawn<=0){c.hp=100;c.m.g.visible=true;}return;}
-  c.cd-=dt;if(c.cd>0)return;var target=null,best=55;
+  c.cd-=dt;if(c.cd>0)return;var target=null,best=Infinity;
   alive.forEach(function(t){if(t===c||c.team===t.team)return;var d=Math.hypot(c.x-t.x,c.z-t.z);if(d<best){best=d;target=t;}});
-  if(target){var dx=target.x-c.x,dz=target.z-c.z,dist=Math.hypot(dx,dz);c.m.g.rotation.y=Math.atan2(dx,dz);if(dist>34){var step=Math.min(dist-34,5.5*dt),oldX=c.x,oldZ=c.z;c.x+=dx/dist*step;pushOut(c,0.58);var movedX=c.x-oldX;c.z+=dz/dist*step;pushOut(c,0.58);if(Math.hypot(c.x-oldX,c.z-oldZ)<0.01){c.x=oldX;c.z=oldZ;c.cd=0.35;}else c.cd=0.08;c.m.g.position.set(c.x,0,c.z);animatePerson(c.m,5.5,dt,false);}else{c.cd=rnd(1.0,2.1);combatTracer(c.x,c.z,target.x,target.z,c.team==='POLÍCIA'?0x60a5fa:0xffc857);combatHit(target,8+Math.floor(Math.random()*10));}}
+  if(target){var dx=target.x-c.x,dz=target.z-c.z,dist=Math.hypot(dx,dz);c.m.g.rotation.y=Math.atan2(dx,dz);if(dist>34){var step=Math.min(dist-34,5.5*dt),oldX=c.x,oldZ=c.z;c.x+=dx/dist*step;pushOut(c,0.58);var movedX=c.x-oldX;c.z+=dz/dist*step;pushOut(c,0.58);if(Math.hypot(c.x-oldX,c.z-oldZ)<0.01){c.x=oldX;c.z=oldZ;c.cd=0.35;}else c.cd=0.08;c.m.g.position.set(c.x,0,c.z);animatePerson(c.m,5.5,dt,false);}else{c.cd=rnd(1.0,2.1);combatTracer(c.x,c.z,target.x,target.z,c.team==='POLÍCIA'?0x60a5fa:0xffc857);playGunshotSound(c.x,c.z,'normal');combatHit(target,8+Math.floor(Math.random()*10));}}
  });
 }
 function firePlayerWeapon(){
@@ -3233,6 +3244,7 @@ function firePlayerWeapon(){
   shotStart=new THREE.Vector3(px,1.35,pz);
   shotEnd=target?new THREE.Vector3(target.x,1.35,target.z):new THREE.Vector3(px+dx*gun.range,1.35,pz+dz*gun.range);
  }
+ playGunshotSound(px,pz,G.weapon==='shotgun'||G.weapon==='sniper'?'heavy':(G.weapon==='mp5'||G.weapon==='uzi'?'rapid':'normal'));
  combatTracer(shotStart.x,shotStart.z,shotEnd.x,shotEnd.z,0xffe08a);
  if(target){combatHit(target,gun.damage,true);say(gun.name+' • alvo atingido',0.8);}
  else say('Disparo!',0.55);
