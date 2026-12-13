@@ -1716,18 +1716,19 @@ function updatePeds(dt) {
       }
       p.pos += p.dir * p.v * dt;
       if ((p.dir > 0 && p.pos >= p.end) || (p.dir < 0 && p.pos <= p.end)) { p.pos=p.end; p.dir*=-1; p.start=p.end; p.end=p.pos + p.dir*18; }
-      var cpx=p.lat, cpz=p.pos;
-      p.m.g.position.set(cpx,0,cpz); p.m.g.rotation.y=p.dir>0?0:Math.PI;
-      animatePerson(p.m,p.v,dt,false); p.m.g.visible=true;
+      var cpx=p.lat, cpz=p.pos, swimCross=cpx>=BEACH.waterStart&&cpx<=BEACH.maxX&&cpz>=BEACH.minZ&&cpz<=BEACH.maxZ;
+      p.m.g.position.set(cpx,swimCross?0.32:0,cpz); p.m.g.rotation.y=p.dir>0?0:Math.PI; p.m.g.rotation.x=swimCross?Math.PI/2:0;
+      if(swimCross)animateSwim(p.m,dt,true);else animatePerson(p.m,p.v,dt,false); p.m.g.visible=true;
       continue;
     }
     if (p.chatting) {
       var ct=performance.now()/1000+p.chatPhase;
       var cx=p.chatCenterX,cz=p.chatCenterZ;
       var dx=cx-p.pos,dz=cz-p.lat;
-      p.m.g.position.set(p.pos,0,p.lat);
-      p.m.g.rotation.y=Math.atan2(dx,dz);
-      animatePerson(p.m,0,dt,false);
+      var chatInWater=p.pos>=BEACH.waterStart&&p.pos<=BEACH.maxX&&p.lat>=BEACH.minZ&&p.lat<=BEACH.maxZ;
+      p.m.g.position.set(p.pos,chatInWater?0.32:0,p.lat);
+      p.m.g.rotation.y=Math.atan2(dx,dz);p.m.g.rotation.x=chatInWater?Math.PI/2:0;
+      if(chatInWater)animateSwim(p.m,dt,false);else animatePerson(p.m,0,dt,false);
       p.m.armL.rotation.x=-0.28+Math.sin(ct*2.1)*0.28;
       p.m.armR.rotation.x=-0.32+Math.sin(ct*1.7+1.4)*0.22;
       p.m.armL.rotation.z=-0.12;p.m.armR.rotation.z=0.12;
@@ -1758,9 +1759,10 @@ function updatePeds(dt) {
         else { B.speed *= 0.45; B.theta = 0; B.omega = 0; G.armed = false; }
       }
     }
-    animatePerson(p.m, p.v, dt, false);
+    var pedInWater=px>=BEACH.waterStart&&px<=BEACH.maxX&&pz>=BEACH.minZ&&pz<=BEACH.maxZ;
+    if(pedInWater)animateSwim(p.m,dt,true);else animatePerson(p.m,p.v,dt,false);
     p.m.g.visible = Math.abs(px - B.x) + Math.abs(pz - B.z) < 220 || Math.abs(px - P.x) + Math.abs(pz - P.z) < 220;
-    p.m.g.position.set(px, 0, pz);
+    p.m.g.position.set(px, pedInWater?0.32:0, pz);p.m.g.rotation.x=pedInWater?Math.PI/2:0;
     p.m.g.rotation.y = p.axis === 0 ? (p.dir > 0 ? Math.PI / 2 : -Math.PI / 2) : (p.dir > 0 ? 0 : Math.PI);
   }
 }
