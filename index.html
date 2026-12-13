@@ -2074,6 +2074,13 @@ function drawMini() {
     q = pt(coins[i].m.position.x, coins[i].m.position.z);
     if (q[0] > 2 && q[0] < MS - 2 && q[1] > 2 && q[1] < MS - 2) g.fillRect(q[0] - 1.5, q[1] - 1.5, 3, 3);
   }
+  FACTIONS.forEach(function(f){
+    q=pt(f.x,f.z);
+    if(q[0]>7&&q[0]<MS-7&&q[1]>7&&q[1]<MS-7){
+      g.fillStyle=f.hex;g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.arc(q[0],q[1],6,0,Math.PI*2);g.fill();g.stroke();
+      g.fillStyle=f.id==='TDB'?'#171717':'#fff';g.font='bold 8px Arial';g.textAlign='center';g.textBaseline='middle';g.fillText(f.id,q[0],q[1]+0.5);
+    }
+  });
   q = pt(DELEGACIA.tx, DELEGACIA.tz);
   q[0] = clamp(q[0], 7, MS - 7); q[1] = clamp(q[1], 7, MS - 7);
   g.fillStyle = '#2589ff'; g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.arc(q[0], q[1], 4.5, 0, 7); g.fill(); g.stroke();
@@ -2102,7 +2109,7 @@ function drawMini() {
  var head=document.createElement('div');head.style.cssText='width:min(96vw,760px);display:flex;justify-content:space-between;align-items:center;font-weight:bold;font-size:18px';head.innerHTML='<span>🗺️ MAPA DA CIDADE</span>';
  var close=document.createElement('button');close.type='button';close.textContent='FECHAR ✕';close.style.cssText='border:0;border-radius:10px;padding:11px 16px;background:#e34b54;color:white;font-weight:bold;font-size:15px';close.onclick=function(){wrap.style.display='none';};head.appendChild(close);
  var cv=document.createElement('canvas');cv.width=760;cv.height=760;cv.style.cssText='width:min(94vw,calc(100vh - 115px));height:min(94vw,calc(100vh - 115px));max-width:760px;max-height:760px;object-fit:contain;border:2px solid white;border-radius:12px;background:#263447;touch-action:pan-y';
- var legend=document.createElement('div');legend.style.cssText='width:min(96vw,760px);font-size:13px;line-height:1.55;text-align:center';legend.textContent='🥖 Padaria • 🛒 Mercado • 🍕 Pizzaria • 🏖️ Praia • 🏠 Casa • 🚓 Delegacia • 🏥 Hospital • 🛠️ Oficina';
+ var legend=document.createElement('div');legend.style.cssText='width:min(96vw,760px);font-size:13px;line-height:1.55;text-align:center';legend.textContent='⚪ TDB — Tropa dos Brancos • 🟢 EFP — Estilo Facção Pardal • ⚫ TDN — Tropa dos Negos  |  🥖 Padaria • 🛒 Mercado • 🍕 Pizzaria • 🏖️ Praia • 🏠 Casa • 🚓 Delegacia • 🏥 Hospital • 🛠️ Oficina';
  wrap.appendChild(head);wrap.appendChild(cv);wrap.appendChild(legend);stage.appendChild(wrap);
  function drawBig(){
   var c=cv.getContext('2d'),w=cv.width,h=cv.height,minX=-HALF,maxX=HALF,minZ=-HALF,maxZ=HALF,scaleX=w/(maxX-minX),scaleZ=h/(maxZ-minZ);
@@ -2115,6 +2122,7 @@ function drawMini() {
    c.font='bold 17px Arial';c.textAlign='center';c.textBaseline='middle';c.fillStyle='#fff';c.fillText(emoji,px,py+1);
    c.font='bold 13px Arial';c.textBaseline='alphabetic';c.lineWidth=3;c.strokeStyle='#111';c.strokeText(label,px,py-16);c.fillStyle='#fff';c.fillText(label,px,py-16);
   }
+  FACTIONS.forEach(function(f){pin(f.x,f.z,f.id,'⚑',f.hex);});
   var icons={'Padaria':'🥖','Mercado':'🛒','Pizzaria':'🍕','Oficina':'🛠️','Casa Luxo':'🏡','Shopping':'🛍️','Delegacia':'🚓','Hospital':'🏥','Escola':'🏫'};
   LM.forEach(function(l){pin(l.tx,l.tz,l.name,icons[l.name]||'📍',l.col);});
   pin(-125,-38,'Praia','🏖️','#d8b56a');pin(266,38,'Favela de teste','🏘️','#b52bd6');pin(HOME.gx,HOME.gz,'Sua casa','🏠','#159fca');
