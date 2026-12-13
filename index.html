@@ -769,11 +769,16 @@ function favelaBlock(M, r, bi, bj) {
     if (r() < 0.45) M.box(x - sx * 2.0, h + 0.48, z - sz * 1.8, 1.4, 0.2, 1.1, C('#c7b9a4'), true);
   }
   for (row = 0; row < 5; row++) {
-    M.box(cx + 23, 0.12 + row * 0.20, cz - 12 + row * 5.5, 2.0, 0.12, 2.2, C('#aaa49a'), true);
+    var stairX = cx + 23, stairZ = cz - 12 + row * 5.5, stairY = 0.12 + row * 0.20;
+    M.box(stairX, stairY, stairZ, 2.0, 0.12, 2.2, C('#aaa49a'), true);
+    /* Degraus também bloqueiam a passagem do personagem e da moto. */
+    boxes.push({ minX: stairX - 2.0, maxX: stairX + 2.0, minZ: stairZ - 2.2, maxZ: stairZ + 2.2 });
   }
-  /* Muros de contenção dão aparência de encosta sem elevar o piso jogável. */
+  /* Muros de contenção com colisão em toda a extensão da favela. */
   M.box(cx - 27, 1.5, cz, 0.45, 1.5, 28, C('#8b7765'), true);
   M.box(cx + 27, 1.1, cz, 0.45, 1.1, 28, C('#8b7765'), true);
+  boxes.push({ minX: cx - 27.45, maxX: cx - 26.55, minZ: cz - 28, maxZ: cz + 28 });
+  boxes.push({ minX: cx + 26.55, maxX: cx + 27.45, minZ: cz - 28, maxZ: cz + 28 });
   /* Poste simples de rua */
   M.box(cx - 24, 4.2, cz + 23, 0.13, 4.2, 0.13, C('#514d48'), true);
   M.box(cx - 21.8, 7.9, cz + 23, 2.3, 0.07, 0.07, C('#292929'), true);
