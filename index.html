@@ -3011,11 +3011,11 @@ function updateAmbulance(dt) {
   g.visible=false;a.active=false;a.phase='idle';a.victim=null;
  }
 }
-var npcVoiceTimer=4;
-var npcVoiceLines=['E aí, beleza?','Tá sabendo da novidade?','Hoje a cidade tá movimentada.','Bora dar uma volta?','Cuidado com essa moto!','Rapaz, que calor hoje.','Você viu aquilo ali?','Depois a gente se fala.','Tudo certo por aqui?','Vamos ficar por aqui mesmo.'];
+var npcVoiceTimer=2.5;
+var npcVoiceLines=['E aí, beleza?','Tá sabendo da novidade?','Hoje a cidade tá movimentada.','Bora dar uma volta?','Cuidado com essa moto!','Rapaz, que calor hoje.','Você viu aquilo ali?','Depois a gente se fala.','Tudo certo por aqui?','Vamos ficar por aqui mesmo.','Que movimento é esse hoje?','Olha a moto passando!','Vou ali e já volto.','Rapaz, tô com fome.','Você mora por aqui?','Essa praia tá cheia hoje.','Bora dar um rolê?','Fica esperto no trânsito!','Que dia bonito, hein?','Até mais, parceiro!'];
 function speakNearbyNpc(distance){
-  if(!window.speechSynthesis||!window.SpeechSynthesisUtterance||distance>18||speechSynthesis.speaking)return;
-  var msg=new SpeechSynthesisUtterance(pick(npcVoiceLines));msg.lang='pt-BR';msg.rate=rnd(0.88,1.08);msg.pitch=rnd(0.82,1.18);msg.volume=clamp(1-distance/22,0.18,0.85);
+  if(!window.speechSynthesis||!window.SpeechSynthesisUtterance||distance>25||speechSynthesis.speaking)return;
+  var msg=new SpeechSynthesisUtterance(pick(npcVoiceLines));msg.lang='pt-BR';msg.rate=rnd(0.88,1.10);msg.pitch=rnd(0.76,1.24);msg.volume=clamp(1-distance/29,0.12,0.9);
   var voices=speechSynthesis.getVoices(),pt=voices.filter(function(v){return /^pt(-|_)?BR$/i.test(v.lang)||/portugu[eê]s.*brasil/i.test(v.name);});if(pt.length)msg.voice=pt[Math.floor(Math.random()*pt.length)];
   try{speechSynthesis.speak(msg);}catch(e){}
 }
@@ -3023,9 +3023,26 @@ function updateGameAudio(dt) {
   if(!G.started)return;
   var tx=G.mounted?B.x:P.x,tz=G.mounted?B.z:P.z;
   npcVoiceTimer-=dt;
-  var nearChat=1e9,i,p;
-  for(i=0;i<chatGroups.length;i++)for(var j=0;j<chatGroups[i].length;j++){p=chatGroups[i][j];nearChat=Math.min(nearChat,Math.hypot(tx-p.pos,tz-p.lat));}
-  if(npcVoiceTimer<=0){if(nearChat<18)speakNearbyNpc(nearChat);npcVoiceTimer=rnd(8,14);}
+  var nearChat=1e9,nearNpc=1e9,nearby=[],i,j,p,x,z,d;
+  /* Inclui TODOS os pedestres: andando, atravessando a rua e conversando. */
+  for(i=0;i<peds.length;i++){
+    p=peds[i];if(!p||p.medicalState||p.downT>0||!p.m||!p.m.g.visible)continue;
+    x=p.axis===0?p.pos:p.lat;z=p.axis===0?p.lat:p.pos;d=Math.hypot(tx-x,tz-z);
+    if(d<25){nearby.push(d);if(d<nearNpc)nearNpc=d;}
+  }
+  /* Também inclui todos os integrantes dos grupos de conversa. */
+  for(i=0;i<chatGroups.length;i++)for(j=0;j<chatGroups[i].length;j++){
+    p=chatGroups[i][j];d=Math.hypot(tx-p.pos,tz-p.lat);nearChat=Math.min(nearChat,d);
+    if(d<25){nearby.push(d);if(d<nearNpc)nearNpc=d;}
+  }
+  /* Uma fala por vez, escolhida entre qualquer NPC que esteja perto do jogador. */
+  if(npcVoiceTimer<=0){
+    if(nearby.length&&!speechSynthesis.speaking){
+      var chosen=nearby[Math.floor(Math.random()*nearby.length)];
+      speakNearbyNpc(chosen);
+    }
+    npcVoiceTimer=rnd(2.8,4.8);
+  }
   if(!gameAudio||!gameAudio.ctx)return;
   var now=gameAudio.ctx.currentTime;
   var nearPolice=1e9,u;
