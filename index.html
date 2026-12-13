@@ -2281,7 +2281,7 @@ function resetSave() {
   try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
   if (G.mounted) dismount(true);
   G.money = 0; G.bank = 0; G.coins = 0; G.done = 0; G.owned = ['cg160']; G.helmet = true; G.bestWd = 0; G.bestMult = 1; G.wd = 0; G.runWd = 0;
-  playerFaction = ''; mi = 0; setBike('cg160'); pl.setHelmet(true); helmLabel(); netProfile();
+  playerFaction = ''; setBike('cg160'); pl.setHelmet(true); helmLabel(); netProfile();
   P.x = 24; P.z = 11; P.h = 0; CAM.yaw = 0; G.hp = 100;
   startMission(); lastMis = '';
   togglePhone(false); say('Progresso apagado', 1.6); save();
