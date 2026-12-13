@@ -2229,7 +2229,7 @@ if (window.ResizeObserver) new ResizeObserver(resize).observe(stage); else windo
    ================================================================ */
 var NET_DEFAULT_SERVER = ''; // vazio = usa o mesmo endereço de onde a página foi aberta. Se o HTML ficar em outro site, coloque aqui a URL do servidor.
 var NETKEY = 'cidade-do-grau-net';
-var NET = { sock: null, ready: false, joined: false, wantJoin: false, id: 0, status: 'offline', ping: 0, online: 1, token: '', name: '', color: 0,
+var NET = window.CDG_NET = { sock: null, ready: false, joined: false, wantJoin: false, id: 0, status: 'offline', ping: 0, online: 1, token: '', name: '', color: 0,
   rosterReady: false, lastSt: null, sendAt: 0, statAt: 0, lastStats: '', base: '', hudTxt: '', selfLabel: null, selfName: '' };
 var REMOTE = {};
 var RANK = { sort: 'wd', data: null, t: 0, loading: false };
@@ -2618,4 +2618,5 @@ requestAnimationFrame(frame);
 })();
 </script>
 
+<script src="/multiplayer-ui.js"></script>
 </body></html>
