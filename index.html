@@ -2543,7 +2543,7 @@ function updateCamera(dt) {
   if (Math.abs(camera.fov - fov) > 0.05) { camera.fov = fov; camera.updateProjectionMatrix(); }
 }
 function updateSky(dt) {
-  G.hour = (G.hour + dt * 24 / 150) % 24;
+  G.hour = (G.hour + dt * 24 / 270) % 24;
   var sc = skyAt(G.hour), lum = lumAt(G.hour);
   scene.background.copy(sc); scene.fog.color.copy(sc);
   hemi.intensity = 0.32 + 0.68 * lum + houseAmb; sunLight.intensity = 0.06 + 0.8 * lum;
