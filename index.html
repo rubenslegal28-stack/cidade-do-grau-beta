@@ -27,7 +27,7 @@ body {
 #stage { flex: 1; min-width: 0; min-height: 0; position: relative; border-radius: 12px; overflow: hidden; background: #6fd3f5; user-select: none; -webkit-user-select: none; touch-action: none; }
 #gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .tl { position: absolute; top: 10px; left: 10px; display: flex; flex-direction: column; gap: 6px; pointer-events: none; }
-#mini { width: 118px; height: 118px; border: 3px solid #fff; border-radius: 14px; background: #3a3b45; box-shadow: 0 2px 8px rgba(0,0,0,.4); }
+#mini { pointer-events: auto; cursor: pointer; width: 118px; height: 118px; border: 3px solid #fff; border-radius: 14px; background: #3a3b45; box-shadow: 0 2px 8px rgba(0,0,0,.4); }
 .pill { display: flex; align-items: center; gap: 8px; width: fit-content; min-width: 118px; background: var(--pill); border-radius: 999px; padding: 4px 12px 4px 6px; font-size: 1.05rem; line-height: 1.2; border: 2px solid rgba(255,255,255,.85); }
 .pill b { font-weight: 600; font-variant-numeric: tabular-nums; }
 .ico { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; flex: none; font-size: .8rem; font-weight: 600; }
@@ -2069,25 +2069,39 @@ function drawMini() {
 }
 
 
-/* Mapa ampliado: toque no minimapa do canto superior esquerdo */
+/* Mapa ampliado: botão e minimapa clicáveis também no celular e em tela cheia */
 (function(){
- mini.style.cursor='pointer';
  var wrap=document.createElement('div');
  wrap.id='bigMapOverlay';
- wrap.style.cssText='display:none;position:fixed;inset:0;z-index:2147483000;background:rgba(5,9,18,.94);padding:12px;box-sizing:border-box;align-items:center;justify-content:center;flex-direction:column;gap:10px;font-family:Arial,sans-serif;color:white';
- var head=document.createElement('div');head.style.cssText='width:min(94vw,760px);display:flex;justify-content:space-between;align-items:center;font-weight:bold;font-size:18px';head.innerHTML='<span>🗺️ MAPA DA CIDADE</span>';
- var close=document.createElement('button');close.textContent='FECHAR ✕';close.style.cssText='border:0;border-radius:10px;padding:10px 14px;background:#e34b54;color:white;font-weight:bold';close.onclick=function(){wrap.style.display='none';};head.appendChild(close);
- var cv=document.createElement('canvas');cv.width=760;cv.height=760;cv.style.cssText='width:min(94vw,76vh);height:min(94vw,76vh);max-width:760px;max-height:760px;object-fit:contain;border:2px solid white;border-radius:12px;background:#263447';
- var legend=document.createElement('div');legend.style.cssText='width:min(94vw,760px);font-size:13px;line-height:1.7;text-align:center';legend.textContent='🚓 Delegacia • 🏥 Hospital • 🏖️ Praia • 🏠 Casa • 📍 Serviços e locais';
+ wrap.style.cssText='display:none;position:fixed;inset:0;z-index:2147483000;background:rgba(5,9,18,.96);padding:10px;box-sizing:border-box;align-items:center;justify-content:center;flex-direction:column;gap:8px;font-family:Arial,sans-serif;color:white';
+ var head=document.createElement('div');head.style.cssText='width:min(96vw,760px);display:flex;justify-content:space-between;align-items:center;font-weight:bold;font-size:18px';head.innerHTML='<span>🗺️ MAPA DA CIDADE</span>';
+ var close=document.createElement('button');close.type='button';close.textContent='FECHAR ✕';close.style.cssText='border:0;border-radius:10px;padding:11px 16px;background:#e34b54;color:white;font-weight:bold;font-size:15px';close.onclick=function(){wrap.style.display='none';};head.appendChild(close);
+ var cv=document.createElement('canvas');cv.width=760;cv.height=760;cv.style.cssText='width:min(94vw,calc(100vh - 115px));height:min(94vw,calc(100vh - 115px));max-width:760px;max-height:760px;object-fit:contain;border:2px solid white;border-radius:12px;background:#263447;touch-action:pan-y';
+ var legend=document.createElement('div');legend.style.cssText='width:min(96vw,760px);font-size:13px;line-height:1.55;text-align:center';legend.textContent='🥖 Padaria • 🛒 Mercado • 🍕 Pizzaria • 🏖️ Praia • 🏠 Casa • 🚓 Delegacia • 🏥 Hospital • 🛠️ Oficina';
  wrap.appendChild(head);wrap.appendChild(cv);wrap.appendChild(legend);document.body.appendChild(wrap);
  function drawBig(){
-  var c=cv.getContext('2d'),w=cv.width,h=cv.height;c.clearRect(0,0,w,h);c.fillStyle='#243449';c.fillRect(0,0,w,h);c.drawImage(bg,0,0,w,h);
-  function pin(x,z,label,emoji,color){var px=(x+HALF)/(HALF*2)*w,py=(z+HALF)/(HALF*2)*h;c.fillStyle=color;c.strokeStyle='#fff';c.lineWidth=2;c.beginPath();c.arc(px,py,9,0,Math.PI*2);c.fill();c.stroke();c.font='bold 18px Arial';c.textAlign='center';c.fillText(emoji,px,py+6);c.font='bold 13px Arial';c.lineWidth=3;c.strokeStyle='#111';c.strokeText(label,px,py-13);c.fillStyle='#fff';c.fillText(label,px,py-13);}
-  LM.forEach(function(l){pin(l.tx,l.tz,l.name,l.name==='Hospital'?'🏥':(l.name==='Delegacia'?'🚓':'📍'),l.name==='Hospital'?'#dc2626':(l.name==='Delegacia'?'#2589ff':'#b88732'));});
-  pin(500,-180,'Praia','🏖️','#d8b56a');pin(HOME.gx,HOME.gz,'Casa','🏠','#35b9dc');
-  pin(G.mounted?B.x:P.x,G.mounted?B.z:P.z,'Você','🛵','#08bcd4');
+  var c=cv.getContext('2d'),w=cv.width,h=cv.height,minX=-HALF,maxX=620,minZ=-HALF,maxZ=HALF,scaleX=w/(maxX-minX),scaleZ=h/(maxZ-minZ);
+  function X(x){return (x-minX)*scaleX;} function Y(z){return (z-minZ)*scaleZ;}
+  c.clearRect(0,0,w,h);c.fillStyle='#267ca7';c.fillRect(0,0,w,h);
+  c.drawImage(bg,0,0,bg.width,bg.height,0,0,X(HALF)-X(-HALF),h);
+  c.fillStyle='#e8d19a';c.fillRect(X(470),0,X(530)-X(470),h);
+  c.fillStyle='#e8c77e';c.fillRect(X(450),0,X(470)-X(450),h);
+  function pin(x,z,label,emoji,color){
+   var px=X(x),py=Y(z);if(px<12||px>w-12||py<12||py>h-12)return;
+   c.fillStyle=color;c.strokeStyle='#fff';c.lineWidth=2;c.beginPath();c.arc(px,py,12,0,Math.PI*2);c.fill();c.stroke();
+   c.font='bold 17px Arial';c.textAlign='center';c.textBaseline='middle';c.fillStyle='#fff';c.fillText(emoji,px,py+1);
+   c.font='bold 13px Arial';c.textBaseline='alphabetic';c.lineWidth=3;c.strokeStyle='#111';c.strokeText(label,px,py-16);c.fillStyle='#fff';c.fillText(label,px,py-16);
+  }
+  var icons={'Padaria':'🥖','Mercado':'🛒','Pizzaria':'🍕','Oficina':'🛠️','Casa Luxo':'🏡','Shopping':'🛍️','Delegacia':'🚓','Hospital':'🏥','Escola':'🏫'};
+  LM.forEach(function(l){pin(l.tx,l.tz,l.name,icons[l.name]||'📍',l.col);});
+  pin(500,-180,'Praia','🏖️','#d8b56a');pin(HOME.gx,HOME.gz,'Sua casa','🏠','#159fca');
+  pin(G.mounted?B.x:P.x,G.mounted?B.z:P.z,'VOCÊ','🛵','#08bcd4');
  }
- mini.addEventListener('click',function(){drawBig();wrap.style.display='flex';});
+ function openMap(e){if(e){e.preventDefault();e.stopPropagation();}drawBig();wrap.style.display='flex';}
+ mini.style.pointerEvents='auto';mini.style.cursor='pointer';mini.setAttribute('aria-label','Abrir mapa ampliado');mini.addEventListener('click',openMap);
+ var mapBtn=document.createElement('button');mapBtn.type='button';mapBtn.id='bOpenMap';mapBtn.textContent='🗺️ VER MAPA';mapBtn.style.cssText='pointer-events:auto;display:block;margin-top:2px;padding:7px 10px;border:2px solid #fff;border-radius:10px;background:#1769aa;color:#fff;font:bold 12px Arial,sans-serif;box-shadow:0 2px 7px #0008;touch-action:manipulation;cursor:pointer';
+ mapBtn.addEventListener('click',openMap);var tl=document.querySelector('.tl');if(tl)tl.insertBefore(mapBtn,tl.children[1]||null);
+ window.addEventListener('keydown',function(e){if(e.key==='Escape'&&wrap.style.display==='flex')wrap.style.display='none';});
 })();
 
 /* ---------- controles ---------- */
