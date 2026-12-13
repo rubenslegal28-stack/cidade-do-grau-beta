@@ -230,7 +230,7 @@ io.on('connection', (socket) => {
       helmet: msg.helmet !== false,
       color: colorCursor++ % COLORS,
       st: null, dirty: false,
-      lastStats: now,
+      lastStats: now, hp: 100, lastPvpShot: 0,
     };
     online.set(socket.id, me);
     byToken.set(token, socket.id);
@@ -241,6 +241,25 @@ io.on('connection', (socket) => {
     for (const p of online.values()) if (p !== me && p.st) all.push([p.id].concat(p.st));
     if (all.length) socket.emit('snap', all);
     console.log('+ ' + me.name + ' (' + online.size + ' online)');
+  });
+
+  // Combate entre jogadores reais, validado e sincronizado pelo servidor.
+  socket.on('pvp:shoot', (m) => {
+    if (!me || !m || !okSt()) return;
+    const target = [...online.values()].find((p) => p.id === Number(m.target));
+    if (!target || target === me || !me.st || !target.st) return;
+    const now = Date.now();
+    if (now - me.lastPvpShot < 120) return;
+    const distance = Math.hypot(me.st[0] - target.st[0], me.st[1] - target.st[1]);
+    const range = num(m.range, 5, 100, 40), damage = num(m.damage, 1, 100, 20);
+    if (distance > range + 7 || target.hp <= 0) return;
+    me.lastPvpShot = now; target.hp = Math.max(0, target.hp - damage);
+    io.emit('pvp:state', { id: target.id, hp: target.hp, damage, from: me.id, dead: target.hp <= 0 });
+    if (target.hp <= 0) setTimeout(() => {
+      if (online.get(target.socket.id) !== target) return;
+      target.hp = 100; target.socket.emit('pvp:respawn', { hp: 100 });
+      io.emit('pvp:state', { id: target.id, hp: 100, damage: 0, from: 0, dead: false });
+    }, 5000);
   });
 
   // Chat publico: mensagens curtas enviadas somente para jogadores conectados.
