@@ -181,6 +181,7 @@ body {
     <button class="btn" id="bGar" type="button" hidden>GARAGEM</button>
     <button class="btn" id="bSleep" type="button" hidden>DORMIR</button>
     <button class="btn" id="bWeaponShop" type="button" hidden style="position:absolute;left:18px;bottom:112px;background:#b91c1c;width:82px;height:68px;font-size:.62rem">VENDINHA</button>
+    <button class="btn" id="bView" type="button" style="position:absolute;right:14px;top:76px;z-index:35;background:#243b53;width:104px;height:44px;font-size:.62rem">1ª PESSOA</button>
     <div id="fade"></div>
     <div class="panel" id="panel" hidden>
       <div class="card" role="dialog" aria-label="Garagem">
@@ -578,13 +579,28 @@ function buildCoreBlock(bi, bj) {
         M.box(lcx+4.15,2.8,front,4.05,2.8,0.2,side,true);
         M.box(lcx+1.0,5.15,front,1.0,0.45,0.2,side,true);
         M.box(lcx,5.7,lcz,shx+0.25,0.18,shz+0.25,C('#51483f'),true);
-        /* Balcão e vendedor atrás dele. */
-        M.box(lcx,0.75,lcz+2.0,4.4,0.65,0.55,C('#5a3928'),false);
-        M.box(lcx,1.45,lcz+2.0,4.4,0.08,0.58,C('#a87948'),false);
-        M.box(lcx,2.35,lcz+4.0,0.48,0.9,0.38,C('#263b55'),false);
-        M.box(lcx,3.55,lcz+4.0,0.42,0.42,0.42,C('#a66f4b'),false);
-        M.box(lcx-0.55,2.55,lcz+3.9,0.16,0.75,0.18,C('#a66f4b'),false);
-        M.box(lcx+0.55,2.55,lcz+3.9,0.16,0.75,0.18,C('#a66f4b'),false);
+        /* Balcão e vendedor humano 3D. */
+        M.box(lcx,0.75,lcz+1.8,4.4,0.65,0.55,C('#5a3928'),false);
+        M.box(lcx,1.45,lcz+1.8,4.4,0.08,0.58,C('#a87948'),false);
+        /* Prateleira de armas na parede do fundo: rifles e pistolas visíveis. */
+        M.box(lcx,3.35,lcz+7.45,6.2,0.12,0.22,C('#4b3023'),false);
+        M.box(lcx,4.55,lcz+7.45,6.2,0.12,0.22,C('#4b3023'),false);
+        for(var wi=0;wi<5;wi++){
+          var wx=lcx-4.7+wi*2.35, wc=C(wi%2?'#303943':'#171c25');
+          M.box(wx,3.75,lcz+7.15,0.13,0.13,1.0,wc,false);
+          M.box(wx,3.78,lcz+6.55,0.11,0.11,0.32,C('#75513a'),false);
+          M.box(wx,4.85,lcz+7.12,0.12,0.12,1.15,wc,false);
+          M.box(wx,4.85,lcz+6.45,0.12,0.24,0.28,C('#75513a'),false);
+        }
+        /* Porta articulada na entrada, aberta ao entrar. */
+        shopDoor=new THREE.Group(); shopDoor.position.set(lcx-1.1,0,front);
+        var shopDoorPanel=new THREE.Mesh(new THREE.BoxGeometry(2.2,3.8,0.16),new THREE.MeshLambertMaterial({color:'#49352d'}));
+        shopDoorPanel.position.set(1.1,1.9,0); shopDoor.add(shopDoorPanel);
+        var shopKnob=new THREE.Mesh(new THREE.SphereGeometry(0.09,8,8),new THREE.MeshLambertMaterial({color:'#d6b15e'}));
+        shopKnob.position.set(2.0,1.9,-0.12); shopDoor.add(shopKnob); scene.add(shopDoor);
+        shopVendor=makePerson('#263b55','#a66f4b','#d6b15e',null,'male');
+        shopVendor.g.position.set(lcx,0,lcz+4.2); shopVendor.g.rotation.y=Math.PI; scene.add(shopVendor.g);
+        walkAnim(shopVendor,0,0);
         boxes.push({minX:lcx-shx-0.2,maxX:lcx-shx+0.35,minZ:lcz-shz,maxZ:lcz+shz});
         boxes.push({minX:lcx+shx-0.35,maxX:lcx+shx+0.2,minZ:lcz-shz,maxZ:lcz+shz});
         boxes.push({minX:lcx-shx,maxX:lcx+shx,minZ:lcz+shz-0.35,maxZ:lcz+shz+0.2});
@@ -1377,6 +1393,7 @@ function updateArrestStory(dt) {
 
 var P = { x: 24, z: 11, h: 0, y: 0, vy: 0, anim: 0, speed: 0 };
 var CAM = { yaw: 0, pitch: 0.38, drag: 0 };
+var cameraMode='third', shopVendor=null, shopDoor=null;
 var T = 0;
 
 /* ---------- trânsito ---------- */
@@ -2533,8 +2550,12 @@ function updateCamera(dt) {
   } else if (!G.started) CAM.yaw += dt * 0.15;
   else if (G.mounted && CAM.drag <= 0) CAM.yaw = lerpAngle(CAM.yaw, B.h, 1 - Math.exp(-2.6 * dt));
   if (CAM.drag > 0) CAM.drag -= dt;
+  var firstPerson=cameraMode==='first'&&!G.mounted&&!arrest.active;
+  if(pl&&pl.g)pl.g.visible=!firstPerson;
   var dist = arrest.active ? 9.5 : (G.mounted ? 10.5 : 8.5), back = Math.cos(CAM.pitch) * dist, up = Math.sin(CAM.pitch) * dist;
-  var cx = tx - Math.sin(CAM.yaw) * back, cy = ty + up, cz = tz - Math.cos(CAM.yaw) * back;
+  var cx = firstPerson ? tx+Math.sin(CAM.yaw)*0.18 : tx-Math.sin(CAM.yaw)*back;
+  var cy = firstPerson ? ty+0.38 : ty+up;
+  var cz = firstPerson ? tz-Math.cos(CAM.yaw)*0.18 : tz-Math.cos(CAM.yaw)*back;
   if (!G.mounted && tx > 11.4 && tx < 26.6 && tz > 14.4 && tz < 25.6) {
     var dx = cx - tx, dy = cy - ty, dz = cz - tz, k = 1;
     if (dx > 0.001) k = Math.min(k, (26.4 - tx) / dx); else if (dx < -0.001) k = Math.min(k, (11.6 - tx) / dx);
@@ -2543,7 +2564,7 @@ function updateCamera(dt) {
     k = Math.max(0.14, k); cx = tx + dx * k; cy = ty + dy * k; cz = tz + dz * k;
   }
   camera.position.set(cx, cy, cz);
-  camera.lookAt(tx, ty + 0.5, tz);
+  camera.lookAt(firstPerson?tx+Math.sin(CAM.yaw)*12:tx, firstPerson?ty+0.30:ty+0.5, firstPerson?tz-Math.cos(CAM.yaw)*12:tz);
   var fov = 60 + (G.mounted ? Math.min(18, B.speed * 0.45) : 0);
   if (Math.abs(camera.fov - fov) > 0.05) { camera.fov = fov; camera.updateProjectionMatrix(); }
 }
@@ -2633,7 +2654,7 @@ function weaponShopInside(){return !G.mounted&&P.x>92.8&&P.x<108.2&&P.z>17.0&&P.
 function nearWeaponShop(){var w=LM.filter(function(l){return l.name==='Vendinha de Armas';})[0];return !!w&&!G.mounted&&Math.hypot(P.x-w.tx,P.z-w.tz)<9;}
 function nearShopDoor(){return !G.mounted&&!weaponShopInside()&&Math.hypot(P.x-100.5,P.z-15.8)<4.2;}
 function nearShopCounter(){return weaponShopInside()&&Math.hypot(P.x-100.5,P.z-26.5)<4.2;}
-function useWeaponShop(){if(weaponShopInside()){if(nearShopCounter())openPanel('weapons','world');else if(P.z<19.2){P.x=100.5;P.z=13.8;P.h=Math.PI;say('Você saiu da vendinha',1.5);}return;}if(nearShopDoor()){P.x=100.5;P.z=18.2;P.h=0;say('Você entrou na vendinha',1.5);}}
+function useWeaponShop(){if(weaponShopInside()){if(nearShopCounter())openPanel('weapons','world');else if(P.z<19.2){if(shopDoor)shopDoor.rotation.y=0;P.x=100.5;P.z=13.8;P.h=Math.PI;say('Você saiu da vendinha',1.5);}return;}if(nearShopDoor()){if(shopDoor)shopDoor.rotation.y=-Math.PI/2;P.x=100.5;P.z=18.2;P.h=0;CAM.yaw=0;say('Você entrou na vendinha',1.5);}}
 function inHouse(x, z) { return x > 11 && x < 27 && z > 14 && z < 26; }
 function nightNow() { return lumAt(G.hour) < 0.15; }
 function nearBed() {
@@ -3252,6 +3273,7 @@ function frame(now) {
 }
 bFaction.addEventListener('pointerdown', function(e){e.preventDefault();joinFaction(nearestFaction());});
 bWeaponShop.addEventListener('pointerdown',function(e){e.preventDefault();useWeaponShop();});
+$('bView').addEventListener('click',function(){cameraMode=cameraMode==='third'?'first':'third';$('bView').textContent=cameraMode==='first'?'3ª PESSOA':'1ª PESSOA';if(cameraMode==='third')pl.g.visible=true;});
 bSleep.addEventListener('pointerdown', function (e) { e.preventDefault(); startSleep(); });
 bSleep.addEventListener('contextmenu', function (e) { e.preventDefault(); });
 window.addEventListener('keydown', function (e) { if (e.code === 'KeyZ') startSleep(); });
