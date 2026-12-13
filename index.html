@@ -2061,7 +2061,7 @@ var playerFaction = savedFaction || '', factionObjects = [];
 function buildFactionMarkers(){
  FACTIONS.forEach(function(f){
   var g=new THREE.Group(), pole=new THREE.Mesh(new THREE.CylinderGeometry(0.16,0.22,3.2,8),new THREE.MeshStandardMaterial({color:f.color,roughness:0.85}));
-  pole.position.y=1.6;g.add(pole);
+  pole.position.set(0,1.6,-0.34);g.add(pole);
   var ring=new THREE.Mesh(new THREE.TorusGeometry(2.6,0.16,8,28),new THREE.MeshBasicMaterial({color:f.color}));ring.rotation.x=Math.PI/2;ring.position.y=0.18;g.add(ring);
   var sign=new THREE.Mesh(new THREE.BoxGeometry(3.6,1.05,0.18),new THREE.MeshStandardMaterial({color:f.color,roughness:0.9}));sign.position.set(0,3.05,0);g.add(sign);
   var c=document.createElement('canvas');c.width=512;c.height=128;var ctx=c.getContext('2d');ctx.fillStyle=f.hex;ctx.fillRect(0,0,512,128);ctx.fillStyle=f.id==='TDB'?'#171717':'#ffffff';ctx.font='bold 64px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(f.id,256,65);
