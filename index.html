@@ -2237,16 +2237,11 @@ function viewVeh() {
 }
 function viewHouses() { return row('#ffd23f', 'Minha casa', 'Casa com garagem para a sua moto', pbtn('IR PARA CASA', 'home')); }
 function viewJobs() {
-  var h = '', i, m, pr = missionProgress();
-  for (i = 0; i < MIS.length; i++) {
-    m = MIS[i];
-    if (i < mi) h += row('#6bdc6b', m.text, 'Concluída · +' + m.reward + ' moedas', '');
-    else if (i === mi) h += row('#ffc83d', pr.text, 'Em andamento · +' + m.reward + ' moedas', '', '', true);
-    else h += row('#5a5575', m.text, 'Em breve · +' + m.reward + ' moedas', '');
-  }
-  if (mi >= MIS.length) h += row('#ffc83d', pr.text, 'Entrega rápida · +' + cur.m.reward + ' moedas', '', '', true) + note('Novas entregas aparecem sem parar.');
-  return h;
+  var h = row('#ffc83d','Sua facção',playerFaction || 'Ainda não entrou em nenhuma facção','');
+  FACTIONS.forEach(function(f){ h += row(f.hex,f.id,f.name,playerFaction===f.id?'MEMBRO':'Vá até a base para entrar'); });
+  return h + note('A primeira missão é encontrar uma das três bases e escolher sua facção.');
 }
+
 function viewBank() {
   var w = Math.floor(G.money), b = Math.floor(G.bank);
   return row('#ffc83d', 'Carteira', w + ' moedas', '') + row('#25a05a', 'Banco', b + ' moedas', '') +
@@ -2286,7 +2281,7 @@ function resetSave() {
   try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
   if (G.mounted) dismount(true);
   G.money = 0; G.bank = 0; G.coins = 0; G.done = 0; G.owned = ['cg160']; G.helmet = true; G.bestWd = 0; G.bestMult = 1; G.wd = 0; G.runWd = 0;
-  mi = 0; setBike('cg160'); pl.setHelmet(true); helmLabel(); netProfile();
+  playerFaction = ''; mi = 0; setBike('cg160'); pl.setHelmet(true); helmLabel(); netProfile();
   P.x = 24; P.z = 11; P.h = 0; CAM.yaw = 0; G.hp = 100;
   startMission(); lastMis = '';
   togglePhone(false); say('Progresso apagado', 1.6); save();
@@ -2516,7 +2511,7 @@ function updateHud() {
   else if (showFaction) hint = 'Você encontrou uma facção! Toque em ENTRAR ou aperte E.';
   else if (G.started && !G.mounted && nearBike()) hint = 'Toque em MONTAR (ou tecla E) para subir na moto';
   else if (G.started && !G.mounted && nearGarage() && !G.panel) hint = 'Toque em GARAGEM para trocar de moto ou de capacete';
-  else if (G.started && !G.mounted && mi <= 1) hint = 'Chegue perto da moto e monte';
+  else if (G.started && !G.mounted && !playerFaction && !nearestFaction()) hint = 'Procure uma das três bases de facção pelo mapa';
   else if (G.started && G.mounted && !G.armed && B.speed > 8) hint = 'Segure GRAU para empinar';
   if (hint !== lastHint) { $('hint').textContent = hint; lastHint = hint; }
 }
