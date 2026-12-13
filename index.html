@@ -517,7 +517,7 @@ function buildHome(M, r) {
   /* Paredes separadas: a fachada tem uma abertura real para atravessar a porta. */
   M.box(11.6,2.35,20,0.4,2.35,6.2,wall,true); M.box(26.4,2.35,20,0.4,2.35,6.2,wall,true);
   M.box(19,2.35,26,7.2,2.35,0.4,wall,true);
-  M.box(15.075,2.35,16.7,3.075,2.35,0.4,wall,true); M.box(22.925,2.35,16.7,3.075,2.35,0.4,wall,true);
+  M.box(15.025,2.35,16.7,6.05,2.35,0.4,wall,true); M.box(22.975,2.35,16.7,6.05,2.35,0.4,wall,true);
   M.box(19,4.35,16.7,0.9,0.35,0.4,wall,true);
   M.box(19, 4.78, 20, 7.45, 0.18, 6.45, roofCol, true);
   M.box(19, 2.2, 16.86, 7.25, 0.24, 0.12, patch, true);
@@ -527,9 +527,9 @@ function buildHome(M, r) {
   M.box(24.5, 1.35, 16.78, 1.3, 0.45, 0.035, C('#514a43'), false);
   /* Porta simples e janelas pequenas; sem portão ou espaço de garagem. */
   /* Batentes da porta articulada. */
-  M.box(18.12,1.42,16.69,0.10,1.42,0.13,patch,true);
-  M.box(19.88,1.42,16.69,0.10,1.42,0.13,patch,true);
-  M.box(19,2.82,16.69,0.98,0.12,0.13,patch,true);
+  M.box(18.05,1.42,16.69,0.10,1.42,0.13,patch,true);
+  M.box(19.95,1.42,16.69,0.10,1.42,0.13,patch,true);
+  M.box(19,2.82,16.69,1.00,0.12,0.13,patch,true);
   M.box(14.4, 2.65, 16.72, 1.35, 0.72, 0.08, C('#78a9b5'), true);
   M.box(23.6, 2.65, 16.72, 1.35, 0.72, 0.08, C('#78a9b5'), true);
   /* Pichações coloridas na fachada */
@@ -541,19 +541,19 @@ function buildHome(M, r) {
   boxes.push({minX:11.65,maxX:12.05,minZ:16.7,maxZ:23.3});
   boxes.push({minX:25.95,maxX:26.35,minZ:16.7,maxZ:23.3});
   boxes.push({minX:12.0,maxX:26.0,minZ:23.0,maxZ:23.4});
-  boxes.push({minX:12.0,maxX:18.15,minZ:16.55,maxZ:17.05});
-  boxes.push({minX:19.85,maxX:26.0,minZ:16.55,maxZ:17.05});
+  boxes.push({minX:12.0,maxX:18.05,minZ:16.48,maxZ:16.92});
+  boxes.push({minX:19.95,maxX:26.0,minZ:16.48,maxZ:16.92});
   addLabel({ name: 'Minha casa', col: '#ffd23f' }, 19, 6.1, 20);
   var cv=document.createElement('canvas'); cv.width=64; cv.height=128;
   var g=cv.getContext('2d'); g.fillStyle='#49352d'; g.fillRect(0,0,64,128);
   g.fillStyle='#8b7560'; g.fillRect(7,8,5,112);
-  doorMesh=new THREE.Group(); doorMesh.position.set(18.15,0,16.62);
-  var geo=new THREE.BoxGeometry(1.68,2.7,0.12);
+  doorMesh=new THREE.Group(); doorMesh.position.set(18.10,0,16.62);
+  var geo=new THREE.BoxGeometry(1.80,2.7,0.12);
   var doorPanel=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({map:new THREE.CanvasTexture(cv)}));
-  doorPanel.position.set(0.84,1.35,0); doorPanel.castShadow=true; doorPanel.receiveShadow=true; doorMesh.add(doorPanel);
+  doorPanel.position.set(0.90,1.35,0); doorPanel.castShadow=true; doorPanel.receiveShadow=true; doorMesh.add(doorPanel);
   var knob=new THREE.Mesh(new THREE.SphereGeometry(0.075,10,10),new THREE.MeshLambertMaterial({color:'#d6b15e'}));
-  knob.position.set(1.48,1.35,-0.09); doorMesh.add(knob); shade(doorMesh); scene.add(doorMesh);
-  doorBox={minX:18.15,maxX:19.85,minZ:16.48,maxZ:16.82}; boxes.push(doorBox);
+  knob.position.set(1.62,1.35,-0.09); doorMesh.add(knob); shade(doorMesh); scene.add(doorMesh);
+  doorBox={minX:18.10,maxX:19.90,minZ:16.48,maxZ:16.82}; boxes.push(doorBox);
 }
 function buildDelegaciaDetails(lcx, lcz, hx, hz, h) {
   var g = new THREE.Group();
@@ -2563,7 +2563,7 @@ function updateCamera(dt) {
   var cx = firstPerson ? tx+Math.sin(CAM.yaw)*0.18 : tx-Math.sin(CAM.yaw)*back;
   var cy = firstPerson ? ty+0.38 : ty+up;
   var cz = firstPerson ? tz-Math.cos(CAM.yaw)*0.18 : tz-Math.cos(CAM.yaw)*back;
-  if (!G.mounted && tx > 11.4 && tx < 26.6 && tz > 14.4 && tz < 25.6) {
+  if (!firstPerson && !G.mounted && tx > 11.4 && tx < 26.6 && tz > 14.4 && tz < 25.6) {
     var dx = cx - tx, dy = cy - ty, dz = cz - tz, k = 1;
     if (dx > 0.001) k = Math.min(k, (26.4 - tx) / dx); else if (dx < -0.001) k = Math.min(k, (11.6 - tx) / dx);
     if (dz > 0.001) k = Math.min(k, (25.4 - tz) / dz); else if (dz < -0.001) k = Math.min(k, (14.6 - tz) / dz);
@@ -3240,10 +3240,28 @@ function updateFactionCombat(dt){
 function firePlayerWeapon(){
  if(!G.started||G.panel||arrest.active||G.mounted)return;if(!G.weapon){say('Compre uma arma na loja do celular.',1.4);return;}
  if(playerShotCd>0)return;var gun=GUNS[G.weapon];playerShotCd=gun.rate;
- var px=P.x,pz=P.z,dx=Math.sin(P.h),dz=Math.cos(P.h),target=null,best=gun.range;
- factionCombatants.forEach(function(c){if(c.hp<=0||c.team===playerFaction)return;var vx=c.x-px,vz=c.z-pz,d=Math.hypot(vx,vz),dot=(vx*dx+vz*dz)/(d||1);if(d<best&&dot>0.82){best=d;target=c;}});
- if(target){combatTracer(px,pz,target.x,target.z,0xffe08a);combatHit(target,gun.damage);say(gun.name+' • alvo atingido',0.8);}
- else{combatTracer(px,pz,px+dx*gun.range,pz+dz*gun.range,0xffe08a);say('Disparo!',0.55);}
+ var target=null,shotStart,shotEnd,px=P.x,pz=P.z,dx=Math.sin(P.h),dz=Math.cos(P.h);
+ if(cameraMode==='first'){
+  camera.updateMatrixWorld(true);
+  var rayDir=new THREE.Vector3();camera.getWorldDirection(rayDir);
+  shotStart=camera.position.clone();var best=gun.range;
+  factionCombatants.forEach(function(c){
+   if(c.hp<=0||c.team===playerFaction)return;
+   var point=new THREE.Vector3(c.x,1.35,c.z),to=point.clone().sub(shotStart),along=to.dot(rayDir);
+   if(along<=0||along>gun.range)return;
+   var miss=to.sub(rayDir.clone().multiplyScalar(along)).length();
+   if(miss<0.78&&along<best){best=along;target=c;}
+  });
+  shotEnd=target?new THREE.Vector3(target.x,1.35,target.z):shotStart.clone().add(rayDir.multiplyScalar(gun.range));
+ }else{
+  var best=gun.range;
+  factionCombatants.forEach(function(c){if(c.hp<=0||c.team===playerFaction)return;var vx=c.x-px,vz=c.z-pz,d=Math.hypot(vx,vz),dot=(vx*dx+vz*dz)/(d||1);if(d<best&&dot>0.82){best=d;target=c;}});
+  shotStart=new THREE.Vector3(px,1.35,pz);
+  shotEnd=target?new THREE.Vector3(target.x,1.35,target.z):new THREE.Vector3(px+dx*gun.range,1.35,pz+dz*gun.range);
+ }
+ combatTracer(shotStart.x,shotStart.z,shotEnd.x,shotEnd.z,0xffe08a);
+ if(target){combatHit(target,gun.damage);say(gun.name+' • alvo atingido',0.8);}
+ else say('Disparo!',0.55);
  addWanted(1);
 }
 shootButton.addEventListener('pointerdown',function(e){e.preventDefault();e.stopPropagation();firePlayerWeapon();});
