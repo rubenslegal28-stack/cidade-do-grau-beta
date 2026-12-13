@@ -173,7 +173,7 @@ body {
     <div id="flash"></div>
     <div class="joy" id="joy"><div class="knob" id="knob"></div></div>
     <div class="btns">
-      <button class="btn" id="bAct" type="button" hidden>MONTAR</button>
+      <button class="btn" id="bFaction" type="button" hidden style="background:#a02bbd">ENTRAR</button><button class="btn" id="bAct" type="button" hidden>MONTAR</button>
       <button class="btn" id="bA" type="button">CORRER</button>
       <button class="btn" id="bB" type="button">PULAR</button>
       <button class="btn" id="bR" type="button" hidden>RÉ</button>
@@ -191,7 +191,7 @@ body {
     <div class="ov" id="start" hidden>
       <h1>Cidade do Grau</h1>
       <p>Ande pela cidade, junte moedas, monte numa moto e dê grau para ganhar dinheiro.</p>
-      <p>Sua casa tem uma garagem com a sua moto. Missões liberam motos melhores.</p>
+      <p>Explore a cidade e escolha uma das três facções para entrar.</p>
       <p>Joystick ou WASD para andar. Arraste a tela para girar a câmera. E para montar e descer.</p>
       <p>Multiplayer: seus amigos aparecem na mesma cidade, em tempo real.</p>
       <div class="namebox"><label for="pname">Seu apelido online</label><input id="pname" type="text" maxlength="14" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Ex.: Rei do Grau"><div class="nmsg" id="nmsg" role="status"></div></div>
@@ -1135,7 +1135,7 @@ function makeCar(kind) {
 }
 
 /* ---------- estado ---------- */
-var SAVE_KEY = 'cidade-do-grau-v1', savedMi = 0;
+var SAVE_KEY = 'cidade-do-grau-v1', savedMi = 0, savedFaction = '';
 var G = { money: 0, hp: 100, coins: 0, wd: 0, mounted: false, hour: 10.13, started: false, hitCd: 0, wallCd: 0, mult: 1, greenT: 0, armed: false,
   owned: ['cg160'], bike: 'cg160', helmet: true, done: 0, panel: false, phone: false, sleeping: false,
   bank: 0, bestWd: 0, runWd: 0, bestMult: 1, crashT: 0, q: 'high', shadows: true, sens: 1 };
@@ -1143,7 +1143,7 @@ var G = { money: 0, hp: 100, coins: 0, wd: 0, mounted: false, hour: 10.13, start
   try {
     var s = JSON.parse(localStorage.getItem(SAVE_KEY));
     if (!s) return;
-    G.money = Math.max(0, +s.m || 0); G.coins = Math.max(0, +s.c || 0); G.done = Math.max(0, +s.d || 0); savedMi = Math.max(0, +s.i || 0);
+    G.money = Math.max(0, +s.m || 0); G.coins = Math.max(0, +s.c || 0); G.done = Math.max(0, +s.d || 0); savedMi = 0; savedFaction = typeof s.f === 'string' ? s.f : '';
     G.helmet = s.h !== false;
     G.bank = Math.max(0, +s.k || 0); G.bestWd = Math.max(0, +s.w || 0); G.bestMult = Math.max(1, +s.u || 1);
     if (s.q === 'high' || s.q === 'mid' || s.q === 'low') G.q = s.q;
@@ -1154,7 +1154,7 @@ var G = { money: 0, hp: 100, coins: 0, wd: 0, mounted: false, hour: 10.13, start
   } catch (e) {}
 })();
 function save() {
-  try { localStorage.setItem(SAVE_KEY, JSON.stringify({ m: Math.floor(G.money), c: G.coins, o: G.owned, b: G.bike, d: G.done, i: mi, h: G.helmet, k: Math.floor(G.bank), w: Math.floor(G.bestWd), u: G.bestMult, q: G.q, s: G.shadows, v: G.sens })); } catch (e) {}
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify({ m: Math.floor(G.money), c: G.coins, o: G.owned, b: G.bike, d: G.done, i: 0, f: playerFaction, h: G.helmet, k: Math.floor(G.bank), w: Math.floor(G.bestWd), u: G.bestMult, q: G.q, s: G.shadows, v: G.sens })); } catch (e) {}
 }
 
 /* ---------- polícia e histórinha da delegacia ---------- */
@@ -2011,50 +2011,33 @@ function updateCoins(dt) {
 }
 function started() { return G.started; }
 
-/* ---------- missões ---------- */
-var MIS = [
-  { type: 'coins', n: 10, text: 'Junte 10 moedas espalhadas pela cidade', reward: 20 },
-  { type: 'mount', text: 'Monte na moto: chegue perto e toque em MONTAR', reward: 20 },
-  { type: 'wheelie', n: 80, text: 'Dê grau por 80 metros', reward: 80 },
-  { type: 'goto', lm: 3, text: 'Entregue a pizza na Pizzaria', reward: 100 },
-  { type: 'coins', n: 15, text: 'Junte mais 15 moedas', reward: 40 },
-  { type: 'goto', lm: 0, text: 'Leve o pão até a Padaria', reward: 100 },
-  { type: 'wheelie', n: 150, text: 'Dê grau por 150 metros', reward: 150 },
-  { type: 'goto', lm: 2, text: 'Passe na Casa Luxo', reward: 120 }
+/* ---------- facções: objetivo inicial ---------- */
+var FACTIONS = [
+  {id:'TDB',name:'Tropa dos Brancos',x:bc(1),z:bc(1),color:0xe8e8e8,hex:'#e8e8e8'},
+  {id:'EFP',name:'Estilo Facção Pardal',x:bc(4),z:bc(7),color:0x29c46a,hex:'#29c46a'},
+  {id:'TDN',name:'Tropa dos Negos',x:bc(8),z:bc(3),color:0x202020,hex:'#202020'}
 ];
-var mi = savedMi, cur = null;
-var beacon = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.2, 70, 16, 1, true), new THREE.MeshBasicMaterial({ color: 0xffc83d, transparent: true, opacity: 0.32, side: THREE.DoubleSide, depthWrite: false, fog: false }));
-beacon.visible = false; scene.add(beacon);
-function startMission() {
-  var m;
-  if (mi < MIS.length) m = MIS[mi];
-  else {
-    var r = Math.random();
-    if (r < 0.65) { var l = Math.floor(rnd(0, LM.length)); m = { type: 'goto', lm: l, text: 'Entrega rápida: vá até ' + LM[l].name, reward: 100 + Math.floor(rnd(0, 6)) * 20 }; }
-    else { var n = 100 + Math.floor(rnd(0, 5)) * 50; m = { type: 'wheelie', n: n, text: 'Dê grau por ' + n + ' metros', reward: n }; }
-  }
-  cur = { m: m, base: m.type === 'coins' ? G.coins : G.wd };
-  beacon.visible = m.type === 'goto';
-  if (m.type === 'goto') beacon.position.set(LM[m.lm].tx, 30, LM[m.lm].tz);
+var playerFaction = savedFaction || '', factionObjects = [];
+function buildFactionMarkers(){
+ FACTIONS.forEach(function(f){
+  var g=new THREE.Group(), pole=new THREE.Mesh(new THREE.CylinderGeometry(0.16,0.22,3.2,8),new THREE.MeshStandardMaterial({color:f.color,roughness:0.85}));
+  pole.position.y=1.6;g.add(pole);
+  var ring=new THREE.Mesh(new THREE.TorusGeometry(2.6,0.16,8,28),new THREE.MeshBasicMaterial({color:f.color}));ring.rotation.x=Math.PI/2;ring.position.y=0.18;g.add(ring);
+  var sign=new THREE.Mesh(new THREE.BoxGeometry(3.6,1.05,0.18),new THREE.MeshStandardMaterial({color:f.color,roughness:0.9}));sign.position.set(0,3.05,0);g.add(sign);
+  var c=document.createElement('canvas');c.width=512;c.height=128;var ctx=c.getContext('2d');ctx.fillStyle=f.hex;ctx.fillRect(0,0,512,128);ctx.fillStyle=f.id==='TDB'?'#171717':'#ffffff';ctx.font='bold 64px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(f.id,256,65);
+  var tex=new THREE.CanvasTexture(c),label=new THREE.Mesh(new THREE.PlaneGeometry(3.45,0.86),new THREE.MeshBasicMaterial({map:tex}));label.position.set(0,3.05,0.101);g.add(label);
+  g.position.set(f.x,0,f.z);scene.add(g);factionObjects.push(g);
+ });
 }
-function missionProgress() {
-  var m = cur.m, v, txt = m.text;
-  if (m.type === 'coins') { v = G.coins - cur.base; txt += ' (' + Math.min(v, m.n) + '/' + m.n + ')'; return { done: v >= m.n, text: txt }; }
-  if (m.type === 'wheelie') { v = G.wd - cur.base; txt += ' (' + Math.min(Math.floor(v), m.n) + '/' + m.n + ' m)'; return { done: v >= m.n, text: txt }; }
-  if (m.type === 'mount') return { done: G.mounted, text: txt };
-  var l = LM[m.lm], px = G.mounted ? B.x : P.x, pz = G.mounted ? B.z : P.z, d = Math.hypot(l.tx - px, l.tz - pz);
-  return { done: d < 5, text: txt + ' (' + Math.round(d) + ' m)' };
-}
-var lastMis = '';
-function updateMission() {
-  if (!G.started || arrest.active) return;
-  var pr = missionProgress();
-  if (pr.done) {
-    G.money += cur.m.reward; G.done++; say('MISSÃO CUMPRIDA! +' + cur.m.reward + ' moedas', 2); mi++; startMission(); pr = missionProgress(); save();
-  }
-  if (pr.text !== lastMis) { document.getElementById('mission').textContent = pr.text; lastMis = pr.text; }
-}
-
+buildFactionMarkers();
+var cur={m:{type:'faction',text:'PRIMEIRA MISSÃO: procure uma facção e entre para TDB, EFP ou TDN.'}};
+var beacon=new THREE.Group();beacon.visible=false;scene.add(beacon);
+function startMission(){cur={m:{type:'faction',text:playerFaction?'Facção: '+playerFaction:'PRIMEIRA MISSÃO: procure uma facção e entre para TDB, EFP ou TDN.'}};beacon.visible=false;}
+function nearestFaction(){if(playerFaction)return null;var x=G.mounted?B.x:P.x,z=G.mounted?B.z:P.z,best=null,dist=1e9;FACTIONS.forEach(function(f){var d=Math.hypot(x-f.x,z-f.z);if(d<dist){dist=d;best=f;}});return dist<7?best:null;}
+function joinFaction(f){if(!f||playerFaction)return;playerFaction=f.id;G.done++;save();$('mission').textContent='VOCÊ ENTROU PARA '+f.id+' — '+f.name+'!';say('BEM-VINDO À '+f.id+'!',3);lastMis='';startMission();}
+function tryJoinFaction(){if(!G.started||G.mounted||G.panel||arrest.active||playerFaction)return;joinFaction(nearestFaction());}
+var lastMis='';
+function updateMission(){if(!G.started||arrest.active)return;var f=nearestFaction(),txt=playerFaction?'FACÇÃO: '+playerFaction+' — '+(FACTIONS.filter(function(x){return x.id===playerFaction;})[0]||{}).name:f?'BASE '+f.id+' — toque em ENTRAR (ou E) para fazer parte.':'PRIMEIRA MISSÃO: procure uma facção e entre para TDB, EFP ou TDN.';if(txt!==lastMis){$('mission').textContent=txt;lastMis=txt;}}
 /* ---------- avisos ---------- */
 var toastT = 0;
 function say(text, secs) {
@@ -2193,7 +2176,7 @@ function recalcKeys() {
 }
 window.addEventListener('keydown', function (e) {
   if (e.code === 'Space' || e.code.indexOf('Arrow') === 0) e.preventDefault();
-  if (!keys[e.code]) { keys[e.code] = true; if (e.code === 'KeyE') actionKey(); if (e.code === 'Space') jumpMaybe(); }
+  if (!keys[e.code]) { keys[e.code] = true; if (e.code === 'KeyE') { tryJoinFaction(); actionKey(); } if (e.code === 'Space') jumpMaybe(); }
   recalcKeys();
 });
 window.addEventListener('keyup', function (e) { keys[e.code] = false; recalcKeys(); });
@@ -2202,7 +2185,7 @@ function jx() { return clamp(IN.jx + IN.kx, -1, 1); }
 function jy() { return clamp(IN.jy + IN.ky, -1, 1); }
 
 /* ---------- celular, garagem, loja e capacete ---------- */
-var elPanel = $('panel'), elList = $('plist'), elTitle = $('ptitle'), elBack = $('pback'), bGar = $('bGar'), bHelm = $('bHelm');
+var elPanel = $('panel'), elList = $('plist'), elTitle = $('ptitle'), elBack = $('pback'), bGar = $('bGar'), bHelm = $('bHelm'), bFaction = $('bFaction');
 var elPhone = $('phone'), bPhone = $('bPhone'), bReset = $('bReset'), resetTimer = 0;
 var VIEW = '', FROM = '';
 var VTITLE = { veh: 'Veículos', houses: 'Casas', jobs: 'Trabalhos', bank: 'Banco', rank: 'Ranking', cfg: 'Config', online: 'Online' };
@@ -2521,6 +2504,8 @@ function updateHud() {
   if (bGar.hidden === showGar) bGar.hidden = !showGar;
   var hp = Math.ceil(G.hp);
   if (hp !== lastHp) { $('hp').textContent = hp; $('hpbar').style.width = hp + '%'; lastHp = hp; }
+  var showFaction = G.started && !G.mounted && !G.panel && !arrest.active && !playerFaction && !!nearestFaction();
+  if (bFaction.hidden === showFaction) bFaction.hidden = !showFaction;
   var showAct = G.started && !arrest.active && (G.mounted ? B.speed < 12 : nearBike());
   if (bAct.hidden === showAct) bAct.hidden = !showAct;
   bAct.textContent = G.mounted ? 'DESCER' : 'MONTAR';
@@ -2528,6 +2513,7 @@ function updateHud() {
   if (arrest.active) hint = 'Acompanhe a ocorrência até a Delegacia...';
   else if (G.started && bed && !nightNow()) hint = 'Só dá para dormir à noite';
   else if (showSl) hint = 'Toque em DORMIR (ou tecla Z) para dormir até de manhã';
+  else if (showFaction) hint = 'Você encontrou uma facção! Toque em ENTRAR ou aperte E.';
   else if (G.started && !G.mounted && nearBike()) hint = 'Toque em MONTAR (ou tecla E) para subir na moto';
   else if (G.started && !G.mounted && nearGarage() && !G.panel) hint = 'Toque em GARAGEM para trocar de moto ou de capacete';
   else if (G.started && !G.mounted && mi <= 1) hint = 'Chegue perto da moto e monte';
@@ -3140,6 +3126,7 @@ function frame(now) {
   }
   requestAnimationFrame(frame);
 }
+bFaction.addEventListener('pointerdown', function(e){e.preventDefault();joinFaction(nearestFaction());});
 bSleep.addEventListener('pointerdown', function (e) { e.preventDefault(); startSleep(); });
 bSleep.addEventListener('contextmenu', function (e) { e.preventDefault(); });
 window.addEventListener('keydown', function (e) { if (e.code === 'KeyZ') startSleep(); });
