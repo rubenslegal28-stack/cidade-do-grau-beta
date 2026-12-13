@@ -2085,7 +2085,7 @@ function drawMini() {
  var close=document.createElement('button');close.type='button';close.textContent='FECHAR ✕';close.style.cssText='border:0;border-radius:10px;padding:11px 16px;background:#e34b54;color:white;font-weight:bold;font-size:15px';close.onclick=function(){wrap.style.display='none';};head.appendChild(close);
  var cv=document.createElement('canvas');cv.width=760;cv.height=760;cv.style.cssText='width:min(94vw,calc(100vh - 115px));height:min(94vw,calc(100vh - 115px));max-width:760px;max-height:760px;object-fit:contain;border:2px solid white;border-radius:12px;background:#263447;touch-action:pan-y';
  var legend=document.createElement('div');legend.style.cssText='width:min(96vw,760px);font-size:13px;line-height:1.55;text-align:center';legend.textContent='🥖 Padaria • 🛒 Mercado • 🍕 Pizzaria • 🏖️ Praia • 🏠 Casa • 🚓 Delegacia • 🏥 Hospital • 🛠️ Oficina';
- wrap.appendChild(head);wrap.appendChild(cv);wrap.appendChild(legend);document.body.appendChild(wrap);
+ wrap.appendChild(head);wrap.appendChild(cv);wrap.appendChild(legend);stage.appendChild(wrap);
  function drawBig(){
   var c=cv.getContext('2d'),w=cv.width,h=cv.height,minX=-HALF,maxX=HALF,minZ=-HALF,maxZ=HALF,scaleX=w/(maxX-minX),scaleZ=h/(maxZ-minZ);
   function X(x){return (x-minX)*scaleX;} function Y(z){return (z-minZ)*scaleZ;}
