@@ -3195,9 +3195,10 @@ function makeCombatant(team,x,z){
  var gun=new THREE.Group();addBox(gun,mat('#252525'),0.16,0.13,0.62,0,0,0);gun.position.set(0.38,1.27,0.24);m.body.add(gun);
  m.g.position.set(x,0,z);scene.add(m.g);shade(m.g);return {m:m,team:team,hp:100,x:x,z:z,cd:rnd(0.2,2),respawn:0};
 }
+var combatNightActive=false;
 function buildFactionCombat(){
- FACTIONS.forEach(function(f){for(var i=0;i<3;i++){var a=i*2.094,rad=5+i*1.2;factionCombatants.push(makeCombatant(f.id,f.x+Math.cos(a)*rad,f.z+Math.sin(a)*rad));}});
- for(var j=0;j<4;j++){var a=j*1.5708;factionCombatants.push(makeCombatant('POLÍCIA',DELEGACIA.tx+Math.cos(a)*7,DELEGACIA.tz+Math.sin(a)*7));}
+ FACTIONS.forEach(function(f){for(var i=0;i<3;i++){var a=i*2.094,rad=5+i*1.2;var c=makeCombatant(f.id,f.x+Math.cos(a)*rad,f.z+Math.sin(a)*rad);c.m.g.visible=false;factionCombatants.push(c);}});
+ for(var j=0;j<4;j++){var a=j*1.5708,c=makeCombatant('POLÍCIA',DELEGACIA.tx+Math.cos(a)*7,DELEGACIA.tz+Math.sin(a)*7);c.m.g.visible=false;factionCombatants.push(c);}
 }
 buildFactionCombat();
 function combatTracer(x1,z1,x2,z2,color){
@@ -3206,6 +3207,12 @@ function combatTracer(x1,z1,x2,z2,color){
 }
 function combatHit(c,damage){c.hp=Math.max(0,c.hp-damage);if(c.hp===0){c.m.g.visible=false;c.respawn=24;say(c.team==='POLÍCIA'?'POLICIAL FORA DE COMBATE':'INTEGRANTE FORA DE COMBATE',1.1);}}
 function updateFactionCombat(dt){
+ var night=G.started&&lumAt(G.hour)<0.3;
+ if(!night){
+  if(combatNightActive){combatNightActive=false;factionCombatants.forEach(function(c){c.m.g.visible=false;});}
+  return;
+ }
+ if(!combatNightActive){combatNightActive=true;factionCombatants.forEach(function(c){if(c.hp>0)c.m.g.visible=true;});say('ANOITECEU! TODAS AS FACÇÕES E A POLÍCIA ENTRARAM EM GUERRA!',4.2);}
  var alive=factionCombatants.filter(function(c){return c.hp>0;});
  factionCombatants.forEach(function(c){
   if(c.hp<=0){c.respawn-=dt;if(c.respawn<=0){c.hp=100;c.m.g.visible=true;}return;}
@@ -3223,7 +3230,7 @@ function firePlayerWeapon(){
   var rayDir=new THREE.Vector3();camera.getWorldDirection(rayDir);
   shotStart=camera.position.clone();var best=gun.range;
   factionCombatants.forEach(function(c){
-   if(c.hp<=0||c.team===playerFaction)return;
+   if(c.hp<=0||!c.m.g.visible||c.team===playerFaction)return;
    var point=new THREE.Vector3(c.x,1.35,c.z),to=point.clone().sub(shotStart),along=to.dot(rayDir);
    if(along<=0||along>gun.range)return;
    var miss=to.sub(rayDir.clone().multiplyScalar(along)).length();
