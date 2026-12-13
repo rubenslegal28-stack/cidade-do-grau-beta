@@ -215,7 +215,9 @@ function fail() { elLoading.hidden = true; elFail.hidden = false; }
 if (typeof THREE === 'undefined') { fail(); return; }
 var renderer;
 try { renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true }); } catch (e) { fail(); return; }
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2.25));
+if (THREE.ACESFilmicToneMapping !== undefined) { renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.12; }
+if (THREE.sRGBEncoding !== undefined) renderer.outputEncoding = THREE.sRGBEncoding;
 var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* ---------- utilidades ---------- */
@@ -281,6 +283,15 @@ var grassTex = noiseTex('#5bbf62', ['rgba(255,255,255,0.07)', 'rgba(0,0,0,0.07)'
 grassTex.repeat.set(240, 240);
 var ground = new THREE.Mesh(new THREE.PlaneGeometry(2400, 2400), new THREE.MeshLambertMaterial({ map: grassTex }));
 ground.rotation.x = -Math.PI / 2; ground.position.y = -0.05; ground.receiveShadow = true; scene.add(ground);
+/* Praia tropical fora da malha urbana: areia em camadas, mar azul profundo e ondas animadas */
+var beachSand=new THREE.Mesh(new THREE.PlaneGeometry(330,720),new THREE.MeshStandardMaterial({color:0xe8d19b,roughness:0.92}));beachSand.rotation.x=-Math.PI/2;beachSand.position.set(430,0.015,-180);beachSand.receiveShadow=true;scene.add(beachSand);
+var wetSand=new THREE.Mesh(new THREE.PlaneGeometry(90,720),new THREE.MeshStandardMaterial({color:0xc6b58c,roughness:0.34,metalness:0.08}));wetSand.rotation.x=-Math.PI/2;wetSand.position.set(625,0.025,-180);scene.add(wetSand);
+var seaGeo=new THREE.PlaneGeometry(1500,1200,70,56);var seaPos=seaGeo.attributes.position;
+for(var wi=0;wi<seaPos.count;wi++)seaPos.setZ(wi,0);
+var seaMat=new THREE.MeshPhongMaterial({color:0x087fa7,specular:0xb8f5ff,shininess:110,transparent:true,opacity:0.94,side:THREE.DoubleSide});
+var sea=new THREE.Mesh(seaGeo,seaMat);sea.rotation.x=-Math.PI/2;sea.position.set(1450,-0.18,-180);sea.receiveShadow=false;scene.add(sea);
+var foamLines=[];for(var fo=0;fo<7;fo++){var fg=new THREE.Mesh(new THREE.PlaneGeometry(2.5,520),new THREE.MeshBasicMaterial({color:0xe8fbff,transparent:true,opacity:0.23,side:THREE.DoubleSide}));fg.rotation.x=-Math.PI/2;fg.position.set(655+fo*18,0.04,-180);scene.add(fg);foamLines.push(fg);}
+function updateBeach(dt){var t=performance.now()*0.001,pos=sea.geometry.attributes.position;for(var i=0;i<pos.count;i++){var x=pos.getX(i),y=pos.getY(i);pos.setZ(i,Math.sin(x*0.035+t*1.45)*0.62+Math.sin(y*0.052-t*1.1)*0.32+Math.sin((x+y)*0.018+t*0.7)*0.38);}pos.needsUpdate=true;sea.geometry.computeVertexNormals();for(var j=0;j<foamLines.length;j++){foamLines[j].position.x=650+j*18+Math.sin(t*0.8+j)*2;foamLines[j].material.opacity=0.12+0.12*(0.5+0.5*Math.sin(t*2+j));}}
 (function () {
   var mm = new THREE.MeshLambertMaterial({ color: 0xcdb892 });
   for (var i = 0; i < 16; i++) {
@@ -1325,7 +1336,7 @@ function spawnCar(initial) {
     }
     if (!ok) continue;
     var r = Math.random(), kind = r < 0.15 ? 'van' : (r < 0.3 ? 'taxi' : 'car');
-    cars.push({ g: makeCar(kind), axis: axis, k: k, dir: dir, lat: lat, pos: pos, v: 0, vmax: laneSpeed(axis, k, dir), len: kind === 'van' ? 5 : 4.2, yieldT: 0, pass: 0, ovl: 0, reckless: Math.random() < 0.16, hornCd: rnd(2, 9) });
+    cars.push({ g: makeCar(kind), axis: axis, k: k, dir: dir, lat: lat, pos: pos, v: 0, vmax: laneSpeed(axis, k, dir), len: kind === 'van' ? 5 : 4.2, yieldT: 0, pass: 0, ovl: 0, reckless: Math.random() < 0.045, hornCd: rnd(2, 9) });
     return;
   }
 }
@@ -1398,15 +1409,16 @@ function updateCars(dt) {
     c.g.visible = Math.abs(cx - tx) + Math.abs(cz - tz) < 300;
     c.g.rotation.y = c.axis === 0 ? (c.dir > 0 ? Math.PI / 2 : -Math.PI / 2) : (c.dir > 0 ? 0 : Math.PI);
     /* Carros que furam o vermelho podem atropelar quem está na faixa */
-    if (c.v > 3 && pedestrianScreamCooldown <= 0) {
+    if (c.reckless && c.v > 7 && sst === 'R' && pedestrianScreamCooldown <= 0 && Math.random() < 0.000006) {
       for (var pi = 0; pi < crosswalkPeds.length; pi++) {
         var walker = crosswalkPeds[pi]; if (walker.downT > 0) continue;
         var wx = walker.lat, wz = walker.pos;
         if (Math.hypot(cx-wx,cz-wz) < 2.05) {
-          walker.downT=4.8; walker.m.g.position.set(wx,0.06,wz);
+          walker.downT=-1; walker.medicalState='waiting'; walker.m.g.position.set(wx,0.06,wz);
           walker.m.g.rotation.y=Math.atan2(fx,fz); walker.m.g.rotation.z=(Math.random()<0.5?-1:1)*1.45;
-          pedestrianScreamCooldown=1.4; playPedestrianScream();
-          say('ATROPELAMENTO! Um pedestre foi atingido!',2.4);
+          walker.m.g.visible=true; pedestrianScreamCooldown=4; playPedestrianScream();
+          dispatchAmbulance(walker,wx,wz);
+          say('ATROPELAMENTO! A ambulância foi chamada.',3);
           break;
         }
       }
@@ -1506,6 +1518,7 @@ function faint() {
 /* ---------- pedestres ---------- */
 var peds = [], SHIRTS = ['#ff8a3d', '#2fb7a3', '#6c8cff', '#ffd23f', '#b47cff', '#ff7aa2', '#e63946'], SKINS = ['#f1c9a0', '#d9a077', '#a8714d', '#7a4a32'];
 var pedestrianScreamCooldown = 0;
+var ambulanceIncidentCooldown = 0;
 for (var pI = 0; pI < 46; pI++) {
   var pk = Math.floor(rnd(0, NR)), side = pk === 0 ? 1 : (pk === NR - 1 ? -1 : (Math.random() < 0.5 ? 1 : -1));
   var pp = makePerson(pick(SHIRTS), pick(SKINS), null); scene.add(pp.g); shade(pp.g);
@@ -1534,6 +1547,18 @@ for (var cg = 0; cg < 9; cg++) {
 }
 /* Pedestres atravessando nas faixas das esquinas */
 var crosswalkPeds = [];
+var ambulanceState = {active:false, phase:'idle', x:0, z:0, targetX:0, targetZ:0, hospitalX:430, hospitalZ:320, victim:null, timer:0, group:null, lightA:null, lightB:null};
+var hospitalGroup = new THREE.Group();
+addBox(hospitalGroup,mat('#f1f5f9'),20,11,16,0,5.5,0);
+addBox(hospitalGroup,mat('#dbeafe'),20.4,1.2,16.4,0,11.1,0);
+addBox(hospitalGroup,mat('#2563eb'),4.2,5.5,0.3,0,5.6,8.15);
+addBox(hospitalGroup,mat('#ffffff'),1.1,4.2,0.34,0,5.8,8.35);
+addBox(hospitalGroup,mat('#ffffff'),4.2,1.1,0.34,0,5.8,8.36);
+addBox(hospitalGroup,mat('#dc2626'),6,0.8,0.35,0,12.1,8.4);
+hospitalGroup.position.set(ambulanceState.hospitalX,0,ambulanceState.hospitalZ);shade(hospitalGroup);scene.add(hospitalGroup);
+var hospitalSign=document.createElement('div');
+hospitalSign.textContent='HOSPITAL';hospitalSign.style.cssText='position:absolute;z-index:5;left:50%;top:12px;transform:translateX(-50%);padding:5px 10px;background:#fff;color:#b91c1c;font:900 13px Arial;border-radius:6px;pointer-events:none;';
+$('stage').appendChild(hospitalSign);
 for (var cw = 0; cw < 18; cw++) {
   var ci = Math.floor(rnd(1, NR - 1)), cj = Math.floor(rnd(1, NR - 1));
   var cp = makePerson(pick(SHIRTS), pick(SKINS), null); scene.add(cp.g); shade(cp.g);
@@ -1542,6 +1567,20 @@ for (var cw = 0; cw < 18; cw++) {
   var cross = {m:cp,axis:1,lat:rc(ci)+rnd(-1.1,1.1),pos:startZ,dir:endZ>startZ?1:-1,v:rnd(1.1,1.7),t:0,crossing:true,start:startZ,end:endZ,downT:0};
   peds.push(cross); crosswalkPeds.push(cross);
 }
+function makeAmbulance() {
+ var g=new THREE.Group();
+ addBox(g,mat('#f8fafc'),2.35,1.85,5.4,0,1.05,0);
+ addBox(g,mat('#dbeafe'),2.18,0.72,2.15,0,2.0,-0.35);
+ addBox(g,mat('#ffffff'),2.2,0.28,3.05,0,1.45,1.1);
+ addBox(g,mat('#dc2626'),2.38,0.24,0.38,0,1.38,0.15);
+ addBox(g,mat('#dc2626'),0.22,0.95,0.12,0,1.42,0.2);
+ addBox(g,mat('#111827'),0.34,0.62,0.8,-1.22,0.35,1.65);addBox(g,mat('#111827'),0.34,0.62,0.8,1.22,0.35,1.65);
+ addBox(g,mat('#111827'),0.34,0.62,0.8,-1.22,0.35,-1.65);addBox(g,mat('#111827'),0.34,0.62,0.8,1.22,0.35,-1.65);
+ var a=new THREE.Mesh(new THREE.BoxGeometry(0.72,0.22,0.3),basic('#2563eb'));a.position.set(-0.48,2.08,0);g.add(a);
+ var b=new THREE.Mesh(new THREE.BoxGeometry(0.72,0.22,0.3),basic('#ef4444'));b.position.set(0.48,2.08,0);g.add(b);
+ g.userData.lights=[a,b];shade(g);scene.add(g);g.visible=false;return g;
+}
+ambulanceState.group=makeAmbulance();
 var streetFight = { target:null, active:false, playerHp:100, npcHp:100, npcAttackCd:0, playerAttackCd:0, punchAnim:0, npcPunchAnim:0, playerHitAnim:0, npcHitAnim:0, hud:null };
 var punchButton=document.createElement('button');
 punchButton.type='button'; punchButton.id='streetPunchButton'; punchButton.textContent='👊 DAR SOCO';
@@ -1562,7 +1601,7 @@ punchButton.addEventListener('pointerdown',function(e){
  if(streetFight.playerAttackCd>0)return;
  streetFight.playerAttackCd=0.42;streetFight.punchAnim=0.34;
  var damage=14+Math.floor(Math.random()*13);
- streetFight.npcHp=Math.max(0,streetFight.npcHp-damage);streetFight.npcHitAnim=0.2;
+ streetFight.npcHp=Math.max(0,streetFight.npcHp-damage);streetFight.npcHitAnim=0.2;playPunchSound();
  say('SOCOU! -'+damage+' de vida do NPC',0.7);
 });
 punchButton.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();});
@@ -1611,7 +1650,7 @@ function updateStreetFight(dt){
    if(fightDistance<=2.8){
     var hit=7+Math.floor(Math.random()*10);
     streetFight.playerHp=Math.max(0,streetFight.playerHp-hit);
-    streetFight.npcPunchAnim=0.34;streetFight.playerHitAnim=0.22;
+    streetFight.npcPunchAnim=0.34;streetFight.playerHitAnim=0.22;playPunchSound();
     say('O NPC acertou um soco! -'+hit+' de vida',0.75);
    }
   }
@@ -1646,8 +1685,10 @@ function updatePeds(dt) {
   updateStreetFight(dt);
   pedHitCooldown = Math.max(0, pedHitCooldown - dt);
   pedestrianScreamCooldown = Math.max(0, pedestrianScreamCooldown - dt);
+  updateAmbulance(dt);
   for (var i = 0; i < peds.length; i++) {
     var p = peds[i];
+    if (p.medicalState) continue;
     if (p.fightActive) { continue; }
     if (p.crossing) {
       if (p.downT > 0) {
@@ -2164,9 +2205,10 @@ function renderPanel() {
 /* ---------- qualidade gráfica ---------- */
 function applyQuality() {
   var q = G.q, on = G.shadows && q !== 'low';
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, q === 'high' ? 2 : (q === 'mid' ? 1.5 : 1)));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, q === 'high' ? 2.25 : (q === 'mid' ? 1.6 : 1)));
   sunLight.castShadow = on;
-  var size = q === 'high' ? 2048 : 1024;
+  var size = q === 'high' ? 3072 : (q === 'mid' ? 1536 : 1024);
+  sunLight.shadow.radius = q === 'high' ? 3 : 1;
   if (sunLight.shadow.mapSize.x !== size) { sunLight.shadow.mapSize.set(size, size); if (sunLight.shadow.map) { sunLight.shadow.map.dispose(); sunLight.shadow.map = null; } }
   resize();
 }
@@ -2852,17 +2894,54 @@ function playTone(freq,duration,type,volume,slide) {
   o.connect(g);g.connect(gameAudio.master);o.start(now);o.stop(now+duration+0.03);
 }
 function playCarHorn() { playTone(420,0.32,'sawtooth',0.13,390);playTone(535,0.28,'square',0.08,500); }
-function playPedestrianScream() { playTone(720,0.62,'sawtooth',0.19,980);playTone(940,0.48,'triangle',0.08,620); }
+function playAmbulanceSiren(){playTone(780,0.5,'square',0.10,520);playTone(620,0.5,'square',0.08,920);}
+var screamAudio=new Audio('https://sfxmint.com/dl/human-scream-03.mp3');screamAudio.preload='auto';screamAudio.volume=0.78;
+var punchAudio=new Audio('https://sfxmint.com/dl/impact-punch-04.mp3');punchAudio.preload='auto';punchAudio.volume=0.58;
+function playClip(a){try{a.currentTime=0;var p=a.play();if(p&&p.catch)p.catch(function(){});}catch(e){}}
+function playPunchSound(){playClip(punchAudio);}
+function playPedestrianScream(){playClip(screamAudio);}
+function dispatchAmbulance(victim,x,z) {
+ if(ambulanceState.active)return;
+ ambulanceState.active=true;ambulanceState.phase='approach';ambulanceState.victim=victim;
+ ambulanceState.x=x-14;ambulanceState.z=z-10;ambulanceState.targetX=x;ambulanceState.targetZ=z;ambulanceState.timer=0;
+ ambulanceState.group.position.set(ambulanceState.x,0,ambulanceState.z);ambulanceState.group.rotation.y=Math.atan2(x-ambulanceState.x,z-ambulanceState.z);ambulanceState.group.visible=true;
+}
+function updateAmbulance(dt) {
+ if(!ambulanceState.active)return;
+ var a=ambulanceState,g=a.group;
+ if(a.phase==='approach'||a.phase==='hospital'){
+  var tx=a.phase==='approach'?a.targetX:a.hospitalX,tz=a.phase==='approach'?a.targetZ:a.hospitalZ;
+  var dx=tx-a.x,dz=tz-a.z,d=Math.hypot(dx,dz),step=Math.min(d,17*dt);
+  if(d>0.01){a.x+=dx/d*step;a.z+=dz/d*step;g.rotation.y=Math.atan2(dx,dz);}
+  g.position.set(a.x,0,a.z);
+  var lights=g.userData.lights;lights[0].visible=Math.sin(performance.now()/100)>0;lights[1].visible=!lights[0].visible;
+  if(d<1.8){a.phase=a.phase==='approach'?'loading':'finished';a.timer=a.phase==='loading'?3:0;}
+ } else if(a.phase==='loading'){
+  a.timer-=dt;
+  if(a.timer<=0){
+   if(a.victim&&a.victim.m)a.victim.m.g.visible=false;
+   a.phase='hospital';a.timer=0;
+  }
+ } else if(a.phase==='finished'){
+  if(a.victim){
+   var died=Math.random()<0.14;
+   a.victim.medicalState=died?'dead':'survived';
+   say(died?'NOTÍCIA: o pedestre morreu no hospital.':'NOTÍCIA: o pedestre sobreviveu ao atropelamento!',4.5);
+  }
+  g.visible=false;a.active=false;a.phase='idle';a.victim=null;
+ }
+}
 function updateGameAudio(dt) {
   if(!gameAudio.ctx || !G.started)return;
   var ctx=gameAudio.ctx,now=ctx.currentTime,tx=G.mounted?B.x:P.x,tz=G.mounted?B.z:P.z;
   var nearPolice=1e9,nearChat=1e9,i,u,p;
   for(i=0;i<policeUnits.length;i++){u=policeUnits[i];nearPolice=Math.min(nearPolice,Math.hypot(tx-u.g.position.x,tz-u.g.position.z));}
   var sirenTarget=wantedLevel>0&&nearPolice<100?Math.max(0,1-nearPolice/100)*0.11:0;
+  if(ambulanceState.active)sirenTarget=Math.max(sirenTarget,0.10);
   gameAudio.sirenGain.gain.setTargetAtTime(sirenTarget,now,0.18);
   var pulse=0.5+0.5*Math.sin(now*5.5);
   gameAudio.siren1.frequency.setTargetAtTime(560+440*pulse,now,0.06);
-  gameAudio.siren2.frequency.setTargetAtTime(760+460*(1-pulse),now,0.06);
+  gameAudio.siren2.frequency.setTargetAtTime(ambulanceState.active?680+520*pulse:760+460*(1-pulse),now,0.06);
   for(i=0;i<chatGroups.length;i++)for(var j=0;j<chatGroups[i].length;j++){p=chatGroups[i][j];nearChat=Math.min(nearChat,Math.hypot(tx-p.pos,tz-p.lat));}
   var chatTarget=nearChat<24?Math.max(0,1-nearChat/24)*0.025:0;
   gameAudio.chatGain.gain.setTargetAtTime(chatTarget,now,0.35);
@@ -2883,7 +2962,7 @@ function frame(now) {
   syncBike(dt);
   if (wasArmed && !G.armed) { if (G.runWd > G.bestWd) { G.bestWd = G.runWd; save(); } G.runWd = 0; }
   wasArmed = G.armed; updateDoor(dt); updateHome(dt);
-  updateSignals(); updateRedLight(dt); updateDistrict(); updateCars(dt); updatePeds(dt); updatePolice(dt); updateGameAudio(dt); updateCoins(dt); updateMission(); updateSky(dt); updateCamera(dt);
+  updateSignals(); updateRedLight(dt); updateDistrict(); updateCars(dt); updatePeds(dt); updatePolice(dt); updateGameAudio(dt); updateBeach(dt); updateCoins(dt); updateMission(); updateSky(dt); updateCamera(dt);
   netTick(dt);
   renderer.render(scene, camera);
   updateHud(); drawMini();
