@@ -73,6 +73,11 @@ body {
 .fs:focus-visible { outline: 3px solid var(--lime); outline-offset: 2px; }
 #stage.fill { position: fixed; inset: 0; z-index: 50; border-radius: 0; }
 #stage:fullscreen { border-radius: 0; }
+#crosshair { display:none; position:absolute; z-index:3; left:50%; top:50%; width:34px; height:34px; transform:translate(-50%,-50%); pointer-events:none; }
+#crosshair::before, #crosshair::after { content:''; position:absolute; left:50%; top:50%; background:rgba(255,255,255,.95); box-shadow:0 0 2px 2px rgba(0,0,0,.72); transform:translate(-50%,-50%); }
+#crosshair::before { width:30px; height:3px; }
+#crosshair::after { width:3px; height:30px; }
+#stage:fullscreen #crosshair, #stage.fill #crosshair { display:block; }
 #bFs { right: 60px; }
 #bPhone { right: 10px; background: #7a4ae0; }
 .phone { position: absolute; top: 58px; right: 10px; z-index: 4; width: min(360px, calc(100% - 20px)); max-height: calc(100% - 68px); overflow-y: auto; touch-action: pan-y; background: #1b1530; border: 3px solid rgba(255,255,255,.9); border-radius: 20px; padding: 8px; display: flex; flex-direction: column; gap: 8px; }
@@ -142,6 +147,7 @@ body {
 <div class="app">
   <div id="stage">
     <canvas id="gl" aria-label="Cidade em 3D"></canvas>
+    <div id="crosshair" aria-hidden="true"></div>
     <div class="tl">
       <canvas id="mini" width="160" height="160"></canvas>
       <div class="stats">
@@ -2455,7 +2461,7 @@ function jumpMaybe() { if (G.started && !G.sleeping && !arrest.active && !G.moun
 /* ---------- atualização do jogador ---------- */
 function updateFoot(dt) {
   var x = jx(), y = jy(), len = Math.min(1, Math.hypot(x, y)), moving = len > 0.12 && G.started;
-  var fx = Math.sin(CAM.yaw), fz = Math.cos(CAM.yaw), rx = -fz, rz = fx;
+  var fx = Math.sin(CAM.yaw), fz = Math.cos(CAM.yaw) * (cameraMode === 'first' ? -1 : 1), rx = -fz, rz = fx;
   var dx = fx * y + rx * x, dz = fz * y + rz * x, d = Math.hypot(dx, dz) || 1;
   var top = gasOn() ? 11 : 6.5, target = moving ? top * len : 0;
   P.speed += (target - P.speed) * Math.min(1, dt * 9);
