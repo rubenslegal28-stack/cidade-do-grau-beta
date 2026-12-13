@@ -1494,58 +1494,80 @@ for (var pI = 0; pI < 34; pI++) {
   var pp = makePerson(pick(SHIRTS), pick(SKINS), null); scene.add(pp.g); shade(pp.g);
   peds.push({ m: pp, axis: Math.random() < 0.5 ? 0 : 1, lat: rc(pk) + side * 10, dir: Math.random() < 0.5 ? 1 : -1, pos: rnd(-HALF, HALF), v: rnd(1.4, 2.4), t: rnd(0, 6) });
 }
-var streetFight = { target: null, time: 0, outcome: null, button: null, active: false };
-var punchButton = document.createElement('button');
+var streetFight = { target:null, active:false, playerHp:100, npcHp:100, npcAttackCd:0, playerAttackCd:0, punchAnim:0, hud:null };
+var punchButton=document.createElement('button');
 punchButton.type='button'; punchButton.id='streetPunchButton'; punchButton.textContent='👊 DAR SOCO';
 punchButton.style.cssText='position:absolute;z-index:2147482000;left:50%;bottom:calc(112px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);display:none;min-width:150px;min-height:54px;padding:12px 22px;border:3px solid #fff;border-radius:16px;background:#dc2626;color:#fff;font:900 17px Arial,sans-serif;box-shadow:0 4px 16px #0009;touch-action:manipulation;pointer-events:auto;';
 $('stage').appendChild(punchButton);
-punchButton.addEventListener('pointerdown',function(e){e.preventDefault();e.stopPropagation();beginStreetFight();});
+var fightHud=document.createElement('div');
+fightHud.id='streetFightHud';
+fightHud.style.cssText='position:absolute;z-index:2147481999;top:calc(12px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);width:min(300px,85%);padding:10px 12px;border-radius:12px;background:#111e;color:#fff;font:800 13px Arial,sans-serif;display:none;pointer-events:none;text-align:center;';
+fightHud.innerHTML='<div>VOCÊ <span id="fightPlayerHp">100</span>%</div><div style="height:9px;background:#555;border-radius:8px;margin:4px 0 8px;overflow:hidden"><div id="fightPlayerBar" style="height:100%;width:100%;background:#35d06f"></div></div><div>NPC <span id="fightNpcHp">100</span>%</div><div style="height:9px;background:#555;border-radius:8px;margin-top:4px;overflow:hidden"><div id="fightNpcBar" style="height:100%;width:100%;background:#f04444"></div></div>';
+$('stage').appendChild(fightHud);
+punchButton.addEventListener('pointerdown',function(e){
+ e.preventDefault();e.stopPropagation();
+ if(!streetFight.active){beginStreetFight();return;}
+ if(streetFight.playerAttackCd>0)return;
+ streetFight.playerAttackCd=0.42;streetFight.punchAnim=0.22;
+ var damage=14+Math.floor(Math.random()*13);
+ streetFight.npcHp=Math.max(0,streetFight.npcHp-damage);
+ say('SOCOU! -'+damage+' de vida do NPC',0.7);
+});
 punchButton.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();});
 function beginStreetFight(){
-  if(streetFight.active || !streetFight.target || G.mounted || arrest.active || G.panel) return;
-  var p=streetFight.target;
-  streetFight.active=true; streetFight.time=3.2;
-  streetFight.outcome=Math.random()<0.55?'win':'lose';
-  streetFight.target=p; p.fightActive=true; p.fightT=3.2;
-  punchButton.style.display='none';
-  say('BRIGA COMEÇOU! Aguente firme!',2.2);
+ if(streetFight.active||!streetFight.target||G.mounted||arrest.active||G.panel)return;
+ streetFight.active=true;streetFight.playerHp=100;streetFight.npcHp=100;
+ streetFight.npcAttackCd=0.65;streetFight.playerAttackCd=0;streetFight.punchAnim=0;
+ streetFight.target.fightActive=true;fightHud.style.display='block';
+ punchButton.textContent='👊 SOCAR';punchButton.style.display='block';
+ say('BRIGA COMEÇOU! Toque em SOCAR para atacar!',2.4);
+}
+function finishStreetFight(won){
+ var f=streetFight.target;
+ streetFight.active=false;fightHud.style.display='none';punchButton.style.display='none';
+ if(f){f.fightActive=false;f.downT=4.5;f.m.g.rotation.z=won?1.35:-1.35;}
+ if(won){G.money+=167;say('VOCÊ VENCEU A BRIGA! +R$ 167',3);}
+ else{var loss=[50,100,150][Math.floor(Math.random()*3)];var actual=Math.min(Math.floor(G.money),loss);G.money=Math.max(0,G.money-loss);say('VOCÊ PERDEU A BRIGA! -R$ '+actual,3);}
+ streetFight.target=null;save();
 }
 function updateStreetFight(dt){
-  var px=G.mounted?B.x:P.x, pz=G.mounted?B.z:P.z, nearest=null, best=3.4;
-  if(streetFight.active){
-    streetFight.time-=dt;
-    var f=streetFight.target;
-    if(f){
-      var fx=f.axis===0?f.pos:f.lat, fz=f.axis===0?f.lat:f.pos;
-      f.m.g.position.set(fx,0,fz);
-      f.m.g.rotation.y=Math.atan2(px-fx,pz-fz);
-      f.m.armL.rotation.x=-1.05; f.m.armR.rotation.x=-1.05;
-      f.m.legL.rotation.x=Math.sin(streetFight.time*12)*0.22;
-      f.m.legR.rotation.x=-Math.sin(streetFight.time*12)*0.22;
-    }
-    if(streetFight.time<=0){
-      streetFight.active=false;
-      if(f){f.fightActive=false;f.downT=streetFight.outcome==='win'?3.5:2.5;f.m.g.rotation.z=streetFight.outcome==='win'?1.35:0;}
-      if(streetFight.outcome==='lose'){
-        var loss=[50,100,150][Math.floor(Math.random()*3)];
-        var actual=Math.min(Math.floor(G.money),loss); G.money=Math.max(0,G.money-loss);
-        say('VOCÊ PERDEU A BRIGA! -'+actual+' moedas',3); save();
-      }else say('VOCÊ VENCEU A BRIGA!',2.5);
-      streetFight.target=null; streetFight.outcome=null;
-    }
-    return;
+ var px=G.mounted?B.x:P.x,pz=G.mounted?B.z:P.z,nearest=null,best=3.4;
+ if(streetFight.active){
+  var f=streetFight.target;
+  if(!f){finishStreetFight(false);return;}
+  var fx=f.axis===0?f.pos:f.lat,fz=f.axis===0?f.lat:f.pos;
+  f.m.g.position.set(fx,0,fz);f.m.g.rotation.y=Math.atan2(px-fx,pz-fz);
+  streetFight.playerAttackCd=Math.max(0,streetFight.playerAttackCd-dt);
+  streetFight.npcAttackCd-=dt;streetFight.punchAnim=Math.max(0,streetFight.punchAnim-dt);
+  var t=performance.now()/1000;
+  // O NPC desfere socos automaticamente durante toda a luta.
+  if(streetFight.npcAttackCd<=0){
+   streetFight.npcAttackCd=0.72+Math.random()*0.48;
+   var hit=7+Math.floor(Math.random()*10);
+   streetFight.playerHp=Math.max(0,streetFight.playerHp-hit);
+   f.m.armR.rotation.x=-2.0;
+   say('O NPC acertou um soco! -'+hit+' de vida',0.75);
   }
-  if(!G.started || G.mounted || G.panel || arrest.active || G.sleeping){
-    punchButton.style.display='none'; streetFight.target=null; return;
-  }
-  for(var i=0;i<peds.length;i++){
-    var p=peds[i]; if(p.downT>0 || p.fightActive) continue;
-    var x=p.axis===0?p.pos:p.lat, z=p.axis===0?p.lat:p.pos;
-    var d=Math.hypot(px-x,pz-z);
-    if(d<best){best=d;nearest=p;}
-  }
-  streetFight.target=nearest;
-  punchButton.style.display=nearest?'block':'none';
+  f.m.armL.rotation.x=-1.0;
+  f.m.armR.rotation.x=streetFight.npcAttackCd>0.55?-1.0:-2.0;
+  f.m.legL.rotation.x=Math.sin(t*9)*0.15;f.m.legR.rotation.x=-Math.sin(t*9)*0.15;
+  if(streetFight.punchAnim>0){P.body= P.body; /* jogador prepara o golpe */ }
+  $('fightPlayerHp').textContent=streetFight.playerHp;
+  $('fightNpcHp').textContent=streetFight.npcHp;
+  $('fightPlayerBar').style.width=streetFight.playerHp+'%';
+  $('fightNpcBar').style.width=streetFight.npcHp+'%';
+  if(streetFight.npcHp<=0){finishStreetFight(true);return;}
+  if(streetFight.playerHp<=0){finishStreetFight(false);return;}
+  return;
+ }
+ if(!G.started||G.mounted||G.panel||arrest.active||G.sleeping){punchButton.style.display='none';streetFight.target=null;return;}
+ for(var i=0;i<peds.length;i++){
+  var p=peds[i];if(p.downT>0||p.fightActive)continue;
+  var x=p.axis===0?p.pos:p.lat,z=p.axis===0?p.lat:p.pos,d=Math.hypot(px-x,pz-z);
+  if(d<best){best=d;nearest=p;}
+ }
+ streetFight.target=nearest;punchButton.textContent='👊 DAR SOCO';
+ punchButton.style.display=nearest?'block':'none';
 }
 function updatePeds(dt) {
   updateStreetFight(dt);
