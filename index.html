@@ -852,6 +852,7 @@ function buildSignals() {
   ];
   for (i = 0; i < NR; i++) for (j = 0; j < NR; j++) {
     c = (i + j) & 1;
+    if (i % 3 !== 0 || j % 3 !== 0) continue; // semáforos só em cruzamentos selecionados
     for (d = 0; d < 4; d++) {
       var ap = apps[d], px = rc(i) + ap.dx, pz = rc(j) + ap.dz, ny = 6.8, xs = ap.face < 2;
       var sh = xs ? -Math.sign(ap.dz) * 1.1 : -Math.sign(ap.dx) * 1.1, bx = px + (xs ? 0 : sh), bz = pz + (xs ? sh : 0), tx = xs ? 0.45 : 0.8, tz = xs ? 0.8 : 0.45;
