@@ -477,7 +477,7 @@ function addLamp(M, x, z) {
   circles.push({ x: x, z: z, r: 0.3 });
 }
 var HOME = { gx: 32, gz: 19, dx: 32, dz: 13 };
-var doorMesh = null, doorBox = null, homeDoor = null, homeDoorBox = null;
+var doorMesh = null, garageDoorSlats = [], doorBox = null, homeDoor = null, homeDoorBox = null;
 var BEDS = [{ x: 12.6, z: 24.4, wx: 14.6, wz: 23.0 }, { x: 20.0, z: 24.3, wx: 18.0, wz: 23.0 }];
 var houseAmb = 0;
 function ibox(M, cx, cy, cz, hx, hy, hz, col, solid) {
@@ -557,9 +557,16 @@ function buildHome(M, r) {
   var cv = document.createElement('canvas'); cv.width = 64; cv.height = 128;
   var g = cv.getContext('2d'); g.fillStyle = '#f4f4f6'; g.fillRect(0, 0, 64, 128);
   g.fillStyle = '#c4c6d0'; for (i = 0; i < 128; i += 32) g.fillRect(0, i, 64, 3);
-  var geo = new THREE.BoxGeometry(8, 3.2, 0.25); geo.translate(0, -1.6, 0);
-  doorMesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: new THREE.CanvasTexture(cv) }));
-  doorMesh.position.set(32, 3.2, 14); doorMesh.castShadow = true; doorMesh.receiveShadow = true; scene.add(doorMesh);
+  // Portão seccional: lâminas horizontais que dobram para dentro e ficam deitadas sob o teto.
+  var doorMat = new THREE.MeshLambertMaterial({ map: new THREE.CanvasTexture(cv) });
+  garageDoorSlats = [];
+  var doorRows = 10, doorSlatH = 3.2 / doorRows;
+  for (i = 0; i < doorRows; i++) {
+    var slat = new THREE.Mesh(new THREE.BoxGeometry(8, doorSlatH - 0.012, 0.25), doorMat);
+    slat.position.set(32, 1.6 + (i + 0.5) * doorSlatH, 14);
+    slat.castShadow = true; slat.receiveShadow = true;
+    scene.add(slat); garageDoorSlats.push(slat);
+  }
   doorBox = { minX: 28, maxX: 36, minZ: 13.8, maxZ: 14.2 }; boxes.push(doorBox);
 }
 function buildDelegaciaDetails(lcx, lcz, hx, hz, h) {
@@ -2579,12 +2586,20 @@ function updateHome(dt) {
 var doorK = 1, homeDoorK = 1, wasArmed = false, perf = { t: 0, n: 0, skip: 120 };
 function updateDoor(dt) {
   var px = G.mounted ? B.x : P.x, pz = G.mounted ? B.z : P.z;
-  // Portão da garagem: abre levantando quando o jogador chega à entrada (x=32, z=14).
-  if (doorMesh) {
-    var garageOpen = !G.mounted && Math.hypot(px - 32, pz - 14.2) < 4.2;
+  // Portão seccional: as lâminas dobram para dentro e ficam horizontais sob o teto.
+  if (garageDoorSlats.length) {
+    var garageOpen = Math.hypot(px - 32, pz - 14.2) < 4.2;
     doorK += ((garageOpen ? 0 : 1) - doorK) * Math.min(1, dt * 4.5);
-    doorMesh.position.y = 3.2 + (1 - doorK) * 3.5;
-    doorBox.minX = doorK < 0.12 ? 1e6 : 28;
+    var openT = 1 - doorK, eased = openT * openT * (3 - 2 * openT);
+    for (var di = 0; di < garageDoorSlats.length; di++) {
+      var slat = garageDoorSlats[di], rowY = 1.6 + (di + 0.5) * 0.32;
+      var rowZ = 14.18 + (di + 0.5) * 0.32;
+      slat.position.y = rowY + (3.36 - rowY) * eased;
+      slat.position.z = 14 + (rowZ - 14) * eased;
+      slat.rotation.x = eased * Math.PI / 2;
+    }
+    // A colisão só some quando a parte inferior já recolheu e a moto tem espaço.
+    doorBox.minX = doorK < 0.2 ? 1e6 : 28;
     doorBox.maxX = doorBox.minX + 8;
     doorBox.minZ = 13.8; doorBox.maxZ = 14.2;
   }
