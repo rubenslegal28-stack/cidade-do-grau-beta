@@ -2365,7 +2365,7 @@ function updateFoot(dt) {
   P.vy -= 22 * dt; P.y += P.vy * dt; if (P.y < 0) { P.y = 0; P.vy = 0; }
   pushOut(P, 0.55); P.x = clamp(P.x, -WL, WL); P.z = clamp(P.z, -WL, WL);
   var inBeachWater=updateBeachFootAudio(dt,moving);
-  if(inBeachWater){swimBreath=Math.max(0,swimBreath-dt*(moving?13:5));animateSwim(pl,dt,moving);breathHud.style.display='block';breathFill.style.width=swimBreath+'%';breathFill.style.background=swimBreath<25?'#fb5757':'#38bdf8';}
+  if(inBeachWater){swimBreath=Math.max(0,swimBreath-dt*(moving?13:5));if(swimBreath<=0){G.hp=Math.max(0,G.hp-dt*9);if(G.hp<=0)faint();}animateSwim(pl,dt,moving);breathHud.style.display='block';breathFill.style.width=swimBreath+'%';breathFill.style.background=swimBreath<25?'#fb5757':'#38bdf8';}
   else{swimBreath=Math.min(100,swimBreath+dt*22);breathHud.style.display='none';animatePerson(pl,P.speed,dt,P.y>0.05);}
   pl.g.position.set(P.x,P.y+(inBeachWater?0.32:0),P.z);pl.g.rotation.x=inBeachWater?Math.PI/2:0;pl.g.rotation.y=P.h;
 }
