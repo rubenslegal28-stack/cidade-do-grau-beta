@@ -1563,7 +1563,7 @@ for (var cg = 0; cg < 9; cg++) {
   for (var gm = 0; gm < groupSize; gm++) {
     var angle = (Math.PI * 2 * gm / groupSize) + rnd(-0.25, 0.25);
     var radius = rnd(0.75, 1.25);
-    var person = makePerson(pick(SHIRTS), pick(SKINS), null);
+    var person = makePerson(pick(SHIRTS), pick(SKINS), null, null, Math.random() < 0.5 ? 'female' : 'male');
     scene.add(person.g); shade(person.g);
     var gx = groupCenterX + Math.cos(angle) * radius;
     var gz = groupCenterZ + Math.sin(angle) * radius;
@@ -3050,9 +3050,9 @@ function updateGameAudio(dt) {
   }
   /* Uma fala por vez, escolhida entre qualquer NPC que esteja perto do jogador. */
   if(npcVoiceTimer<=0){
-    if(nearby.length&&!speechSynthesis.speaking){
+    if(nearby.length&&window.speechSynthesis&&!window.speechSynthesis.speaking){
       var chosen=nearby[Math.floor(Math.random()*nearby.length)];
-      speakNearbyNpc(chosen);
+      speakNearbyNpc(chosen.distance,chosen.gender);
     }
     npcVoiceTimer=rnd(2.8,4.8);
   }
