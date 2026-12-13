@@ -446,7 +446,7 @@ function addLamp(M, x, z) {
 }
 var HOME = { gx: 32, gz: 19, dx: 32, dz: 13 };
 var doorMesh = null, doorBox = null, homeDoor = null, homeDoorBox = null;
-var BEDS = [{ x: 12.6, z: 24.4, wx: 14.6, wz: 23.0 }, { x: 20.0, z: 24.3, wx: 18.0, wz: 23.0 }];
+var BEDS = [{ x: 14.0, z: 23.43, wx: 15.57, wz: 22.34 }, { x: 19.78, z: 23.35, wx: 18.22, wz: 22.34 }];
 var houseAmb = 0;
 function ibox(M, cx, cy, cz, hx, hy, hz, col, solid) {
   M.box(cx, cy, cz, hx, hy, hz, col, true);
@@ -494,8 +494,7 @@ function buildInterior(M) {
   M.box(19.4,0.35,16.75,0.75,0.12,0.42,wood,false);
   M.box(18.9,0.12,16.2,0.06,0.12,0.06,dark,false); M.box(19.9,0.12,16.2,0.06,0.12,0.06,dark,false);
   /* Portas e janelas existentes da casa. */
-  winQuad(2,14,2.1,14.47,2.0,0.95,false); winQuad(2,24,2.1,14.47,2.0,0.95,false);
-  winQuad(0,11.47,2.1,17.2,1.5,0.95,false); winQuad(0,11.47,2.1,23,1.2,0.95,false);
+  /* Janelas decorativas removidas daqui para não serem desenhadas fora da escala da casa. */
   homeDoor = null;
   homeDoorBox = {minX:1e6,maxX:1e6,minZ:16.55,maxZ:17.05};
 }
@@ -507,6 +506,8 @@ function hipRoof(M, x0, x1, z0, z1, y, h, col) {
   M.q([x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1], 0, -1, 0, C('#3a3d55'));
 }
 function buildHome(M, r) {
+  /* Redução uniforme da casa: registra apenas a geometria e colisões desta construção. */
+  var homeVertexStart=M.p.length, homeBoxStart=boxes.length, homeScale=0.78, homeHeight=0.88;
   /* Casa do jogador: barraco simples de favela, sem garagem. */
   var wall=C('#92745f'), patch=C('#5c5148'), roofCol=C('#55504a'), doorCol=C('#49352d');
   buildInterior(M);
@@ -550,6 +551,23 @@ function buildHome(M, r) {
   var knob=new THREE.Mesh(new THREE.SphereGeometry(0.075,10,10),new THREE.MeshLambertMaterial({color:'#d6b15e'}));
   knob.position.set(1.62,2.0,-0.09); doorMesh.add(knob); shade(doorMesh); scene.add(doorMesh);
   doorBox={minX:18.10,maxX:19.90,minZ:16.48,maxZ:16.82}; boxes.push(doorBox);
+  /* Encolhe de verdade a construção inteira em torno do centro, sem deixar paredes ou móveis fora. */
+  for(var hp=homeVertexStart;hp<M.p.length;hp+=3){
+    M.p[hp]=19+(M.p[hp]-19)*homeScale;
+    M.p[hp+1]*=homeHeight;
+    M.p[hp+2]=20+(M.p[hp+2]-20)*homeScale;
+  }
+  for(var hb=homeBoxStart;hb<boxes.length;hb++){
+    var bx=boxes[hb],x1=19+(bx.minX-19)*homeScale,x2=19+(bx.maxX-19)*homeScale;
+    var z1=20+(bx.minZ-20)*homeScale,z2=20+(bx.maxZ-20)*homeScale;
+    bx.minX=Math.min(x1,x2);bx.maxX=Math.max(x1,x2);bx.minZ=Math.min(z1,z2);bx.maxZ=Math.max(z1,z2);
+  }
+  doorMesh.position.set(19+(18.10-19)*homeScale,0,20+(16.62-20)*homeScale);
+  doorPanel.scale.set(homeScale,homeHeight,1);
+  doorPanel.position.set(0.90*homeScale,2.0*homeHeight,0);
+  knob.position.set(1.62*homeScale,2.0*homeHeight,-0.09);
+  doorBox.minX=19+(18.10-19)*homeScale;doorBox.maxX=19+(19.90-19)*homeScale;
+  doorBox.minZ=20+(16.48-20)*homeScale;doorBox.maxZ=20+(16.82-20)*homeScale;
 }
 function buildDelegaciaDetails(lcx, lcz, hx, hz, h) {
   var g = new THREE.Group();
@@ -2662,7 +2680,7 @@ function useWeaponShop(){if(nearShopCounter())openPanel('weapons','world');}
 function updateShopDoor(dt){if(!shopDoor)return;var w=shopLocation(),px=G.mounted?B.x:P.x,pz=G.mounted?B.z:P.z,open=!G.mounted&&Math.hypot(px-w.cx,pz-(w.cz-8.2))<3.4;shopDoor.rotation.y+=( (open?-Math.PI/2:0)-shopDoor.rotation.y)*Math.min(1,dt*7);}
 var shopVendorDir=1,shopVendorWait=0;
 function updateShopVendor(dt){if(!shopVendor||!shopVendor.g)return;var w=shopLocation(),z=w.cz+4.2,x=w.cx+shopVendorDir*2.35,dx=x-shopVendor.g.position.x,dz=z-shopVendor.g.position.z,d=Math.hypot(dx,dz);if(shopVendorWait>0){shopVendorWait-=dt;animatePerson(shopVendor,0,dt,false);return;}if(d<0.12){shopVendorDir*=-1;shopVendorWait=0.45;animatePerson(shopVendor,0,dt,false);return;}var step=Math.min(d,1.15*dt);shopVendor.g.position.x+=dx/d*step;shopVendor.g.position.z+=dz/d*step;shopVendor.g.rotation.y=Math.atan2(dx,dz);animatePerson(shopVendor,1.15,dt,false);}
-function inHouse(x, z) { return x > 11 && x < 27 && z > 14 && z < 26; }
+function inHouse(x, z) { return x > 12.6 && x < 25.4 && z > 15.1 && z < 24.9; }
 function nightNow() { return lumAt(G.hour) < 0.15; }
 function nearBed() {
   if (G.mounted || G.sleeping) return null;
@@ -2703,10 +2721,10 @@ var doorK = 1, wasArmed = false, perf = { t: 0, n: 0, skip: 120 };
 function updateDoor(dt) {
   if (!doorMesh) return;
   var px = G.mounted ? B.x : P.x, pz = G.mounted ? B.z : P.z;
-  var open = !G.mounted && Math.hypot(px - 19, pz - 16.7) < 2.8;
+  var open = !G.mounted && Math.hypot(px - 19, pz - 17.43) < 2.5;
   doorK += ((open ? 0.06 : 1) - doorK) * Math.min(1, dt * 5);
   doorMesh.rotation.y = (1 - doorK) * -1.35;
-  doorBox.minX = doorK < 0.5 ? 1e6 : 18.15; doorBox.maxX = doorBox.minX + 1.7;
+  doorBox.minX = doorK < 0.5 ? 1e6 : 18.30; doorBox.maxX = doorBox.minX + 1.40;
 }
 function resize() {
   var w = stage.clientWidth, h = stage.clientHeight;
