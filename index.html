@@ -422,6 +422,15 @@ var KIND = [], DNAME = { centro: 'Centro', park: 'Centro', subur_q: 'Vila Verde'
       else KIND[bi][bj] = 'vila';
     }
   }
+  /* Expande a favela em alguns quarteirões da borda do centro, sem cobrir serviços ou parques. */
+  for (bi = 2; bi <= 7; bi++) {
+    for (bj = 2; bj <= 7; bj++) {
+      var expandFavela = (bi === 2 && bj !== 5) || (bj === 2 && bi >= 3 && bi !== 5 && bi <= 7) || (bi === 7 && bj === 7);
+      var hasLandmark = LM.some(function (lm) { return lm.bi === bi && lm.bj === bj; });
+      var isParkBlock = (bi === 3 && bj === 4) || (bi === 6 && bj === 5);
+      if (expandFavela && !hasLandmark && !isParkBlock) KIND[bi][bj] = 'vila';
+    }
+  }
 })();
 var towerPal = ['#ff8a3d', '#2fb7a3', '#3fd36b', '#ffd23f', '#6c8cff', '#b47cff', '#7ad3ff', '#ff7aa2'];
 var housePal = ['#fff0d0', '#ffd9b0', '#cfe9ff', '#ffe3ec', '#e3f5d0', '#f6e7a6'];
@@ -813,6 +822,15 @@ function addLabel(lm, x, y, z) {
   sp.scale.set(8, 2, 1); sp.position.set(x, y, z); scene.add(sp);
 }
 var roadHoles = [], roadBumpT = 0, roadHoleCooldown = 0;
+function isFavelaStreet(x, z) {
+  var offsets = [[-9,0],[9,0],[0,-9],[0,9]];
+  for (var q = 0; q < offsets.length; q++) {
+    var bi = Math.round((x + offsets[q][0]) / BP + (NB - 1) / 2);
+    var bj = Math.round((z + offsets[q][1]) / BP + (NB - 1) / 2);
+    if (bi >= 0 && bi < NB && bj >= 0 && bj < NB && (bi < 2 || bi > 7 || bj < 2 || bj > 7 || KIND[bi][bj] === 'vila')) return true;
+  }
+  return false;
+}
 function buildAsphalt() {
   var p = [], n = [], uv = [], ix = [], v = 0, k, j;
   function rect(x0, x1, z0, z1) {
@@ -837,11 +855,11 @@ function buildAsphalt() {
   var holeMat = new THREE.MeshLambertMaterial({ color: 0x242329, roughness: 1 });
   var edgeMat = new THREE.MeshLambertMaterial({ color: 0x77716a, roughness: 1 });
   for (k = 0; k < NR; k++) {
-    for (j = 0; j < 7; j++) {
-      var along = -HALF + 22 + j * 110 + ((k * 17 + j * 23) % 19);
+    for (j = 0; j < 12; j++) {
+      var along = -HALF + 22 + j * 56 + ((k * 17 + j * 23) % 19);
       var side = ((k * 7 + j * 11) % 11 - 5) * 1.05;
       var hx = rc(k) + side, hz = along;
-      if (Math.abs(side) > 6.6) continue;
+      if (Math.abs(side) > 6.6 || !isFavelaStreet(hx, hz)) continue;
       var radius = 0.75 + ((k * 13 + j * 7) % 10) * 0.12;
       var rim = new THREE.Mesh(new THREE.TorusGeometry(radius, 0.12, 5, 12), edgeMat);
       rim.rotation.x = -Math.PI / 2; rim.position.set(hx, 0.045, hz); scene.add(rim);
@@ -851,11 +869,12 @@ function buildAsphalt() {
     }
   }
   for (k = 0; k < NR; k++) {
-    for (j = 0; j < 7; j++) {
-      var alongZ = -HALF + 39 + j * 110 + ((k * 19 + j * 13) % 17);
+    for (j = 0; j < 12; j++) {
+      var alongZ = -HALF + 39 + j * 56 + ((k * 19 + j * 13) % 17);
       var sideX = ((k * 5 + j * 9) % 11 - 5) * 1.05;
       if (Math.abs(sideX) > 6.6) continue;
       var px = alongZ, pz = rc(k) + sideX;
+      if (!isFavelaStreet(px, pz)) continue;
       var rr = 0.7 + ((k * 3 + j * 11) % 9) * 0.13;
       var rim2 = new THREE.Mesh(new THREE.TorusGeometry(rr, 0.12, 5, 12), edgeMat);
       rim2.rotation.x = -Math.PI / 2; rim2.position.set(px, 0.046, pz); scene.add(rim2);
