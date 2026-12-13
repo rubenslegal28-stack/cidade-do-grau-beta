@@ -544,11 +544,11 @@ function buildHome(M, r) {
   var g=cv.getContext('2d'); g.fillStyle='#49352d'; g.fillRect(0,0,64,128);
   g.fillStyle='#8b7560'; g.fillRect(7,8,5,112);
   doorMesh=new THREE.Group(); doorMesh.position.set(18.10,0,16.62);
-  var geo=new THREE.BoxGeometry(1.80,2.7,0.12);
+  var geo=new THREE.BoxGeometry(1.80,4.0,0.12);
   var doorPanel=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({map:new THREE.CanvasTexture(cv)}));
-  doorPanel.position.set(0.90,1.35,0); doorPanel.castShadow=true; doorPanel.receiveShadow=true; doorMesh.add(doorPanel);
+  doorPanel.position.set(0.90,2.0,0); doorPanel.castShadow=true; doorPanel.receiveShadow=true; doorMesh.add(doorPanel);
   var knob=new THREE.Mesh(new THREE.SphereGeometry(0.075,10,10),new THREE.MeshLambertMaterial({color:'#d6b15e'}));
-  knob.position.set(1.62,1.35,-0.09); doorMesh.add(knob); shade(doorMesh); scene.add(doorMesh);
+  knob.position.set(1.62,2.0,-0.09); doorMesh.add(knob); shade(doorMesh); scene.add(doorMesh);
   doorBox={minX:18.10,maxX:19.90,minZ:16.48,maxZ:16.82}; boxes.push(doorBox);
 }
 function buildDelegaciaDetails(lcx, lcz, hx, hz, h) {
@@ -597,10 +597,10 @@ function buildCoreBlock(bi, bj) {
         }
         /* Porta articulada na entrada, aberta ao entrar. */
         shopDoor=new THREE.Group(); shopDoor.position.set(lcx-1.1,0,front);
-        var shopDoorPanel=new THREE.Mesh(new THREE.BoxGeometry(2.2,3.8,0.16),new THREE.MeshLambertMaterial({color:'#49352d'}));
-        shopDoorPanel.position.set(1.1,1.9,0); shopDoor.add(shopDoorPanel);
+        var shopDoorPanel=new THREE.Mesh(new THREE.BoxGeometry(2.2,4.7,0.16),new THREE.MeshLambertMaterial({color:'#49352d'}));
+        shopDoorPanel.position.set(1.1,2.35,0); shopDoor.add(shopDoorPanel);
         var shopKnob=new THREE.Mesh(new THREE.SphereGeometry(0.09,8,8),new THREE.MeshLambertMaterial({color:'#d6b15e'}));
-        shopKnob.position.set(2.0,1.9,-0.12); shopDoor.add(shopKnob); scene.add(shopDoor);
+        shopKnob.position.set(2.0,2.35,-0.12); shopDoor.add(shopKnob); scene.add(shopDoor);
         shopVendor=makePerson('#263b55','#a66f4b','#d6b15e',null,'male');
         shopVendor.g.position.set(lcx,0,lcz+4.2); shopVendor.g.rotation.y=Math.PI; scene.add(shopVendor.g);
         walkAnim(shopVendor,0,0);
