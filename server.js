@@ -143,6 +143,7 @@ const online = new Map(); // socket.id -> jogador
 const byToken = new Map(); // token -> socket.id
 let nextId = 1;
 let colorCursor = 0;
+const npcShotTimes = new Map();
 let rosterTimer = null;
 
 function sendRoster() {
@@ -257,10 +258,9 @@ io.on('connection', (socket) => {
     const team = ['TDB','EFP','TDN','POLÍCIA'].includes(m.team) ? m.team : '';
     if (!target || !team || target.faction === team || !target.st || target.hp <= 0) return;
     const now = Date.now();
-    if (!me.lastNpcShots) me.lastNpcShots = new Map();
     const key = team + ':' + target.id;
-    if (now - (me.lastNpcShots.get(key) || 0) < 650) return;
-    me.lastNpcShots.set(key, now);
+    if (now - (npcShotTimes.get(key) || 0) < 650) return;
+    npcShotTimes.set(key, now);
     target.hp = Math.max(0, target.hp - num(m.damage, 1, 25, 10));
     io.emit('pvp:state', { id: target.id, hp: target.hp, damage: num(m.damage, 1, 25, 10), from: 0, dead: target.hp <= 0 });
     if (target.hp <= 0) setTimeout(() => {
