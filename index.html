@@ -1081,8 +1081,6 @@ function resetPose(pp) {
 var pl = makePerson('#22222c', '#f1c9a0', '#e32a2a', '#ee2a2a');
 pl.g.rotation.order = 'YXZ';
 scene.add(pl.g); shade(pl.g);
-/* Reflexo do personagem no espelho do banheiro. */
-var mirrorAvatar = pl.g.clone(true); mirrorAvatar.scale.set(-0.72,0.72,0.72); mirrorAvatar.visible=false; scene.add(mirrorAvatar);
 
 /* ---------- motos ---------- */
 var BIKES = [
@@ -2706,10 +2704,6 @@ function updateSleep(dt) {
 function updateHome(dt) {
   var px = G.mounted ? B.x : P.x, pz = G.mounted ? B.z : P.z;
   var inside = !G.mounted && inHouse(px, pz);
-  /* Espelho do banheiro: reflexo achatado sobre o espelho (parede dos fundos, x ~22,9). */
-  var atMirror = !G.mounted && !G.sleeping && px > 21.6 && px < 24.2 && pz > 23.0 && pz < 25.3;
-  mirrorAvatar.visible = atMirror && cameraMode !== 'first';
-  if (mirrorAvatar.visible) { mirrorAvatar.position.set(px, P.y, 25.52); mirrorAvatar.rotation.set(0, Math.PI, 0); mirrorAvatar.scale.set(-0.9, 0.9, 0.03); }
   var target = inside ? (nightNow() ? 0.7 : 0.3) : 0;
   houseAmb += (target - houseAmb) * Math.min(1, dt * 4);
 }
