@@ -812,7 +812,7 @@ function addLabel(lm, x, y, z) {
   var sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), fog: false }));
   sp.scale.set(8, 2, 1); sp.position.set(x, y, z); scene.add(sp);
 }
-function buildAsphalt() {
+var roadHoles = [], roadBumpT = 0, roadHoleCooldown = 0;\nfunction buildAsphalt() {
   var p = [], n = [], uv = [], ix = [], v = 0, k, j;
   function rect(x0, x1, z0, z1) {
     p.push(x0, 0.02, z1, x1, 0.02, z1, x1, 0.02, z0, x0, 0.02, z0);
@@ -831,6 +831,38 @@ function buildAsphalt() {
   g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix);
   var tex = noiseTex('#4b4c58', ['rgba(255,255,255,0.05)', 'rgba(0,0,0,0.12)', 'rgba(0,0,0,0.2)', 'rgba(255,255,255,0.09)'], 512, 7);
   var m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: tex })); m.receiveShadow = true; scene.add(m);
+  /* Buracos irregulares espalhados pelas pistas, com bordas de asfalto quebrado. */
+  roadHoles = [];
+  var holeMat = new THREE.MeshLambertMaterial({ color: 0x242329, roughness: 1 });
+  var edgeMat = new THREE.MeshLambertMaterial({ color: 0x77716a, roughness: 1 });
+  for (k = 0; k < NR; k++) {
+    for (j = 0; j < 13; j++) {
+      var along = -HALF + 22 + j * 59 + ((k * 17 + j * 23) % 19);
+      var side = ((k * 7 + j * 11) % 11 - 5) * 1.05;
+      var hx = rc(k) + side, hz = along;
+      if (Math.abs(side) > 6.6) continue;
+      var radius = 0.75 + ((k * 13 + j * 7) % 10) * 0.12;
+      var rim = new THREE.Mesh(new THREE.TorusGeometry(radius, 0.12, 5, 12), edgeMat);
+      rim.rotation.x = -Math.PI / 2; rim.position.set(hx, 0.045, hz); scene.add(rim);
+      var hole = new THREE.Mesh(new THREE.CircleGeometry(radius * 0.88, 12), holeMat);
+      hole.rotation.x = -Math.PI / 2; hole.position.set(hx, 0.048, hz); scene.add(hole);
+      roadHoles.push({ x: hx, z: hz, r: radius, cooldown: 0 });
+    }
+  }
+  for (k = 0; k < NR; k++) {
+    for (j = 0; j < 13; j++) {
+      var alongZ = -HALF + 39 + j * 59 + ((k * 19 + j * 13) % 17);
+      var sideX = ((k * 5 + j * 9) % 11 - 5) * 1.05;
+      if (Math.abs(sideX) > 6.6) continue;
+      var px = alongZ, pz = rc(k) + sideX;
+      var rr = 0.7 + ((k * 3 + j * 11) % 9) * 0.13;
+      var rim2 = new THREE.Mesh(new THREE.TorusGeometry(rr, 0.12, 5, 12), edgeMat);
+      rim2.rotation.x = -Math.PI / 2; rim2.position.set(px, 0.046, pz); scene.add(rim2);
+      var hole2 = new THREE.Mesh(new THREE.CircleGeometry(rr * 0.88, 12), holeMat);
+      hole2.rotation.x = -Math.PI / 2; hole2.position.set(px, 0.049, pz); scene.add(hole2);
+      roadHoles.push({ x: px, z: pz, r: rr, cooldown: 0 });
+    }
+  }
 }
 function buildRoads() {
   buildAsphalt();
@@ -2393,6 +2425,19 @@ function updateRide(dt) {
   var direction = reverse ? -1 : 1;
   B.x += Math.sin(B.h) * sp * dt * direction; B.z += Math.cos(B.h) * sp * dt * direction;
   var hit = pushOut(B, 0.9);
+  roadHoleCooldown = Math.max(0, roadHoleCooldown - dt);
+  roadBumpT = Math.max(0, roadBumpT - dt);
+  if (roadHoleCooldown <= 0 && sp > 2) {
+    for (var rh = 0; rh < roadHoles.length; rh++) {
+      var pothole = roadHoles[rh], pdx = B.x - pothole.x, pdz = B.z - pothole.z;
+      if (pdx * pdx + pdz * pdz < Math.pow(pothole.r + 0.72, 2)) {
+        roadHoleCooldown = 0.48; roadBumpT = 0.24;
+        B.speed = Math.max(0, B.speed - Math.min(5.5, 1.2 + sp * 0.12));
+        B.omega += 2.2; B.theta = Math.min(78, B.theta + 2.5);
+        break;
+      }
+    }
+  }
   if (hit && sp > 9 && G.wallCd <= 0) {
     G.wallCd = 1.0;
     if (sp >= 12) hurt(Math.min(24, 8 + sp * 0.45), 0, 0, sp);
@@ -2402,7 +2447,7 @@ function updateRide(dt) {
   P.x = B.x; P.z = B.z; P.h = B.h;
 }
 function syncBike(dt) {
-  B.root.position.set(B.x, 0, B.z);
+  B.root.position.set(B.x, roadBumpT > 0 ? Math.sin((0.24 - roadBumpT) / 0.24 * Math.PI) * 0.20 : 0, B.z);
   B.root.rotation.y = B.h;
   B.root.rotation.z = G.mounted ? -jx() * Math.min(1, B.speed / 20) * 0.35 : 0;
   B.pivot.rotation.x = -B.theta * Math.PI / 180;
