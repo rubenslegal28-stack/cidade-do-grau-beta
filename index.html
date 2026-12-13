@@ -2243,7 +2243,7 @@ bAct.addEventListener('contextmenu', function (e) { e.preventDefault(); });
   });
   stage.addEventListener('pointermove', function (e) {
     if (e.pointerId !== did) return;
-    CAM.yaw -= (e.clientX - lx) * 0.006 * G.sens; CAM.pitch = clamp(CAM.pitch + (e.clientY - ly) * 0.004 * G.sens, 0.12, 1.0);
+    CAM.yaw += (e.clientX - lx) * 0.006 * G.sens * (cameraMode === 'first' ? 1 : -1); CAM.pitch = clamp(CAM.pitch + (e.clientY - ly) * 0.004 * G.sens, 0.12, 1.0);
     lx = e.clientX; ly = e.clientY; CAM.drag = 2;
   });
   function stop(e) { if (e.pointerId === did) did = null; }
