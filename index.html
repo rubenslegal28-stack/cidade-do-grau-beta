@@ -159,7 +159,7 @@ body {
       <div class="ptop"><svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.2"/><path d="M11 18.5h2"/></svg><span>Cidade do Grau</span></div>
       <div class="tiles">
         <button class="tile t-veh" type="button" data-v="veh"><svg viewBox="0 0 24 24"><circle cx="6" cy="16" r="3.4"/><circle cx="18" cy="16" r="3.4"/><path d="M6 16l4-7h4l4 7M10 9L9 6.5H7M14 9l1 3"/></svg>Veículos</button><button class="tile t-hou" type="button" data-v="houses"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7M5 10v10h14V10M10 20v-6h4v6"/></svg>Casas</button><button class="tile t-job" type="button" data-v="jobs"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5h6v2M3 13h18"/></svg>Trabalhos</button><button class="tile t-ban wide" type="button" data-v="bank"><svg viewBox="0 0 24 24"><path d="M3 9l9-5 9 5M5 10v8M9 10v8M15 10v8M19 10v8M3 20h18"/></svg>Banco</button><button class="tile t-ran wide" type="button" data-v="rank"><svg viewBox="0 0 24 24"><path d="M8 4h8v6a4 4 0 0 1-8 0zM8 6H4v2a4 4 0 0 0 4 4M16 6h4v2a4 4 0 0 1-4 4M12 14v4M8 20h8"/></svg>Ranking</button>
-      </div>
+      <button class="tile wide" style="background:#8b2635" type="button" data-v="weapons">Armas</button></div>
       <div class="mini2"><button type="button" data-p="cfg">Config</button><button type="button" class="danger2" id="bReset" data-p="reset">Resetar save</button></div>
       <div class="mini2"><button type="button" data-p="online">Jogadores online</button><button type="button" data-p="rename">Trocar apelido</button></div>
       <div class="mini2"><button type="button" data-p="intro">Intro</button><button type="button" data-p="close">Fechar</button></div>
@@ -1137,14 +1137,14 @@ function makeCar(kind) {
 /* ---------- estado ---------- */
 var SAVE_KEY = 'cidade-do-grau-v1', savedMi = 0, savedFaction = '';
 var G = { money: 0, hp: 100, coins: 0, wd: 0, mounted: false, hour: 10.13, started: false, hitCd: 0, wallCd: 0, mult: 1, greenT: 0, armed: false,
-  owned: ['cg160'], bike: 'cg160', helmet: true, done: 0, panel: false, phone: false, sleeping: false,
+  owned: ['cg160'], bike: 'cg160', helmet: true, weapons: [], weapon: '', done: 0, panel: false, phone: false, sleeping: false,
   bank: 0, bestWd: 0, runWd: 0, bestMult: 1, crashT: 0, q: 'high', shadows: true, sens: 1 };
 (function () {
   try {
     var s = JSON.parse(localStorage.getItem(SAVE_KEY));
     if (!s) return;
     G.money = Math.max(0, +s.m || 0); G.coins = Math.max(0, +s.c || 0); G.done = Math.max(0, +s.d || 0); savedMi = 0; savedFaction = typeof s.f === 'string' ? s.f : '';
-    G.helmet = s.h !== false;
+    G.helmet = s.h !== false; G.weapons = Array.isArray(s.wp) ? s.wp.filter(function(id){return ['g17','m9','mp5','akm'].indexOf(id)>=0;}) : []; G.weapon = G.weapons.indexOf(s.wpn)>=0 ? s.wpn : (G.weapons[0] || '');
     G.bank = Math.max(0, +s.k || 0); G.bestWd = Math.max(0, +s.w || 0); G.bestMult = Math.max(1, +s.u || 1);
     if (s.q === 'high' || s.q === 'mid' || s.q === 'low') G.q = s.q;
     G.shadows = s.s !== false; G.sens = [0.6, 1, 1.6].indexOf(+s.v) >= 0 ? +s.v : 1;
@@ -1154,7 +1154,7 @@ var G = { money: 0, hp: 100, coins: 0, wd: 0, mounted: false, hour: 10.13, start
   } catch (e) {}
 })();
 function save() {
-  try { localStorage.setItem(SAVE_KEY, JSON.stringify({ m: Math.floor(G.money), c: G.coins, o: G.owned, b: G.bike, d: G.done, i: 0, f: playerFaction, h: G.helmet, k: Math.floor(G.bank), w: Math.floor(G.bestWd), u: G.bestMult, q: G.q, s: G.shadows, v: G.sens })); } catch (e) {}
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify({ m: Math.floor(G.money), c: G.coins, o: G.owned, b: G.bike, d: G.done, i: 0, f: playerFaction, h: G.helmet, k: Math.floor(G.bank), w: Math.floor(G.bestWd), u: G.bestMult, q: G.q, s: G.shadows, v: G.sens, wp: G.weapons, wpn: G.weapon })); } catch (e) {}
 }
 
 /* ---------- polícia e histórinha da delegacia ---------- */
@@ -2196,7 +2196,7 @@ function jy() { return clamp(IN.jy + IN.ky, -1, 1); }
 var elPanel = $('panel'), elList = $('plist'), elTitle = $('ptitle'), elBack = $('pback'), bGar = $('bGar'), bHelm = $('bHelm'), bFaction = $('bFaction');
 var elPhone = $('phone'), bPhone = $('bPhone'), bReset = $('bReset'), resetTimer = 0;
 var VIEW = '', FROM = '';
-var VTITLE = { veh: 'Veículos', houses: 'Casas', jobs: 'Trabalhos', bank: 'Banco', rank: 'Ranking', cfg: 'Config', online: 'Online' };
+var VTITLE = { veh: 'Veículos', houses: 'Casas', jobs: 'Trabalhos', bank: 'Banco', rank: 'Ranking', cfg: 'Config', online: 'Online', weapons: 'Loja de armas' };
 var QNAME = { high: 'Alta', mid: 'Média', low: 'Baixa' }, SNAME = { 0.6: 'Baixa', 1: 'Média', 1.6: 'Alta' };
 function nearGarage() { return !G.mounted && Math.hypot(P.x - HOME.dx, P.z - HOME.dz) < 12; }
 function helmLabel() { bHelm.textContent = 'Capacete: ' + (G.helmet ? 'ligado' : 'desligado'); bHelm.setAttribute('aria-pressed', G.helmet ? 'true' : 'false'); }
@@ -2250,6 +2250,12 @@ function viewJobs() {
   return h + note('A primeira missão é encontrar uma das três bases e escolher sua facção.');
 }
 
+function viewWeapons() {
+  var catalog=[['g17','Glock 17','Pistola',850,'#64748b'],['m9','Beretta M9','Pistola',950,'#94a3b8'],['mp5','Heckler & Koch MP5','Submetralhadora',2200,'#475569'],['akm','AKM','Fuzil',3000,'#a16207']],h=note('Modelos reais; dano e funcionamento simplificados para o jogo.');
+  catalog.forEach(function(w){var owned=G.weapons.indexOf(w[0])>=0,cur=G.weapon===w[0],btn=owned?(cur?'<button class="pb eq" disabled>EQUIPADA</button>':pbtn('EQUIPAR','equipWeapon',w[0])):pbtn('COMPRAR','buyWeapon',w[0],Math.floor(G.money)<w[3]);h+=row(w[4],w[1],w[2]+' • '+w[3]+' moedas',btn);});
+  h+=row('#dc2626','Arma atual',G.weapon?catalog.filter(function(w){return w[0]===G.weapon;})[0][1]:'Nenhuma',pbtn('GUARDAR','holster'));
+  h+=note('Aperte F ou toque em ATIRAR para usar a arma equipada.');return h;
+}
 function viewBank() {
   var w = Math.floor(G.money), b = Math.floor(G.bank);
   return row('#ffc83d', 'Carteira', w + ' moedas', '') + row('#25a05a', 'Banco', b + ' moedas', '') +
@@ -2266,7 +2272,7 @@ function viewCfg() {
     note('Se o jogo ficar pesado no seu aparelho, use a qualidade Média ou Baixa.');
 }
 function renderPanel() {
-  var f = { veh: viewVeh, houses: viewHouses, jobs: viewJobs, bank: viewBank, rank: viewRank, cfg: viewCfg, online: viewOnline }[VIEW];
+  var f = { veh: viewVeh, houses: viewHouses, jobs: viewJobs, bank: viewBank, rank: viewRank, cfg: viewCfg, online: viewOnline, weapons: viewWeapons }[VIEW];
   elTitle.textContent = VTITLE[VIEW] || '';
   elBack.hidden = FROM !== 'phone';
   elList.innerHTML = f ? f() : '';
@@ -2289,7 +2295,7 @@ function resetSave() {
   try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
   if (G.mounted) dismount(true);
   G.money = 0; G.bank = 0; G.coins = 0; G.done = 0; G.owned = ['cg160']; G.helmet = true; G.bestWd = 0; G.bestMult = 1; G.wd = 0; G.runWd = 0;
-  playerFaction = ''; setBike('cg160'); pl.setHelmet(true); helmLabel(); netProfile();
+  playerFaction = ''; G.weapons=[]; G.weapon=''; factionCombatants.forEach(function(c){scene.remove(c.m.g);}); factionCombatants=[]; buildFactionCombat(); setBike('cg160'); pl.setHelmet(true); helmLabel(); netProfile();
   P.x = 24; P.z = 11; P.h = 0; CAM.yaw = 0; G.hp = 100;
   startMission(); lastMis = '';
   togglePhone(false); say('Progresso apagado', 1.6); save();
@@ -2302,6 +2308,9 @@ elPanel.addEventListener('click', function (e) {
   else if (a === 'back') { closePanel(); togglePhone(true); }
   else if (a === 'helmet') toggleHelmet();
   else if (a === 'equip' && G.owned.indexOf(id) >= 0) { setBike(id); save(); renderPanel(); }
+  else if (a === 'buyWeapon') { var catalogPrice={g17:850,m9:950,mp5:2200,akm:3000},price=catalogPrice[id]; if(price&&G.weapons.indexOf(id)<0&&Math.floor(G.money)>=price){G.money-=price;G.weapons.push(id);G.weapon=id;save();renderPanel();say('ARMA COMPRADA E EQUIPADA',1.8);} }
+  else if (a === 'equipWeapon' && G.weapons.indexOf(id)>=0) {G.weapon=id;save();renderPanel();}
+  else if (a === 'holster') {G.weapon='';save();renderPanel();}
   else if (a === 'buy') {
     s = findBike(id);
     if (G.owned.indexOf(id) < 0 && G.done >= s.need && Math.floor(G.money) >= s.price) {
@@ -2507,6 +2516,8 @@ function updateHud() {
   if (bGar.hidden === showGar) bGar.hidden = !showGar;
   var hp = Math.ceil(G.hp);
   if (hp !== lastHp) { $('hp').textContent = hp; $('hpbar').style.width = hp + '%'; lastHp = hp; }
+  var showShoot=G.started&&!G.panel&&!arrest.active&&!G.mounted&&!!G.weapon;
+  if(shootButton.style.display!==(showShoot?'block':'none'))shootButton.style.display=showShoot?'block':'none';
   var showFaction = G.started && !G.mounted && !G.panel && !arrest.active && !playerFaction && !!nearestFaction();
   if (bFaction.hidden === showFaction) bFaction.hidden = !showFaction;
   var showAct = G.started && !arrest.active && (G.mounted ? B.speed < 12 : nearBike());
@@ -3103,10 +3114,51 @@ function updateGameAudio(dt) {
   if(gameAudio.chat2)gameAudio.chat2.frequency.setTargetAtTime(190+Math.sin(now*1.7+1)*55,now,0.3);
 }
 
+/* ---------- facções, tiroteios e loja de armas ---------- */
+var GUNS={g17:{name:'Glock 17',damage:24,range:38,rate:0.42},m9:{name:'Beretta M9',damage:22,range:36,rate:0.38},mp5:{name:'MP5',damage:15,range:48,rate:0.13},akm:{name:'AKM',damage:20,range:58,rate:0.19}};
+var factionCombatants=[],playerShotCd=0;
+var shootButton=document.createElement('button');shootButton.type='button';shootButton.id='bShoot';shootButton.textContent='ATIRAR';shootButton.style.cssText='position:absolute;z-index:9;left:50%;bottom:18px;transform:translateX(-50%);min-width:92px;height:58px;border:3px solid #fff;border-radius:15px;background:#b91c1c;color:#fff;font:900 15px Arial;display:none;touch-action:manipulation;';$('stage').appendChild(shootButton);
+function makeCombatant(team,x,z){
+ var police=team==='POLÍCIA',f=FACTIONS.find(function(q){return q.id===team;}),m=makePerson(police?'#173b78':(f?f.hex:'#555'),pick(SKINS),police?'#e5e7eb':null,null,Math.random()<0.35?'female':'male');
+ var gun=new THREE.Group();addBox(gun,mat('#252525'),0.16,0.13,0.62,0,0,0);gun.position.set(0.38,1.27,0.24);m.body.add(gun);
+ m.g.position.set(x,0,z);scene.add(m.g);shade(m.g);return {m:m,team:team,hp:100,x:x,z:z,cd:rnd(0.2,2),respawn:0};
+}
+function buildFactionCombat(){
+ FACTIONS.forEach(function(f){for(var i=0;i<3;i++){var a=i*2.094,rad=5+i*1.2;factionCombatants.push(makeCombatant(f.id,f.x+Math.cos(a)*rad,f.z+Math.sin(a)*rad));}});
+ for(var j=0;j<4;j++){var a=j*1.5708;factionCombatants.push(makeCombatant('POLÍCIA',DELEGACIA.tx+Math.cos(a)*7,DELEGACIA.tz+Math.sin(a)*7));}
+}
+buildFactionCombat();
+function combatTracer(x1,z1,x2,z2,color){
+ var geo=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(x1,1.45,z1),new THREE.Vector3(x2,1.35,z2)]),line=new THREE.Line(geo,new THREE.LineBasicMaterial({color:color||0xffd166,transparent:true,opacity:0.9}));
+ scene.add(line);setTimeout(function(){scene.remove(line);geo.dispose();line.material.dispose();},110);
+}
+function combatHit(c,damage){c.hp=Math.max(0,c.hp-damage);if(c.hp===0){c.m.g.visible=false;c.respawn=24;say(c.team==='POLÍCIA'?'POLICIAL FORA DE COMBATE':'INTEGRANTE FORA DE COMBATE',1.1);}}
+function updateFactionCombat(dt){
+ var alive=factionCombatants.filter(function(c){return c.hp>0;});
+ factionCombatants.forEach(function(c){
+  if(c.hp<=0){c.respawn-=dt;if(c.respawn<=0){c.hp=100;c.m.g.visible=true;}return;}
+  c.cd-=dt;if(c.cd>0)return;var target=null,best=55;
+  alive.forEach(function(t){if(t===c||c.team===t.team)return;var d=Math.hypot(c.x-t.x,c.z-t.z);if(d<best){best=d;target=t;}});
+  if(target){c.cd=rnd(1.0,2.1);c.m.g.rotation.y=Math.atan2(target.x-c.x,target.z-c.z);combatTracer(c.x,c.z,target.x,target.z,c.team==='POLÍCIA'?0x60a5fa:0xffc857);combatHit(target,8+Math.floor(Math.random()*10));}
+ });
+}
+function firePlayerWeapon(){
+ if(!G.started||G.panel||arrest.active||G.mounted)return;if(!G.weapon){say('Compre uma arma na loja do celular.',1.4);return;}
+ if(playerShotCd>0)return;var gun=GUNS[G.weapon];playerShotCd=gun.rate;
+ var px=P.x,pz=P.z,dx=Math.sin(P.h),dz=Math.cos(P.h),target=null,best=gun.range;
+ factionCombatants.forEach(function(c){if(c.hp<=0||c.team===playerFaction)return;var vx=c.x-px,vz=c.z-pz,d=Math.hypot(vx,vz),dot=(vx*dx+vz*dz)/(d||1);if(d<best&&dot>0.82){best=d;target=c;}});
+ if(target){combatTracer(px,pz,target.x,target.z,0xffe08a);combatHit(target,gun.damage);say(gun.name+' • alvo atingido',0.8);}
+ else{combatTracer(px,pz,px+dx*gun.range,pz+dz*gun.range,0xffe08a);say('Disparo!',0.55);}
+ addWanted(1);
+}
+shootButton.addEventListener('pointerdown',function(e){e.preventDefault();e.stopPropagation();firePlayerWeapon();});
+window.addEventListener('keydown',function(e){if(e.code==='KeyF'&&!e.repeat)firePlayerWeapon();});
+
 var prev = performance.now();
 function frame(now) {
   var dt = Math.min(0.05, (now - prev) / 1000); prev = now; T += dt;
   if (G.hitCd > 0) G.hitCd -= dt;
+  playerShotCd=Math.max(0,playerShotCd-dt);
   if (G.wallCd > 0) G.wallCd -= dt;
   if (toastT > 0) { toastT -= dt; if (toastT <= 0) $('toast').hidden = true; }
   if (arrest.active) updateArrestStory(dt);
@@ -3116,7 +3168,7 @@ function frame(now) {
   syncBike(dt);
   if (wasArmed && !G.armed) { if (G.runWd > G.bestWd) { G.bestWd = G.runWd; save(); } G.runWd = 0; }
   wasArmed = G.armed; updateDoor(dt); updateHome(dt);
-  updateSignals(); updateRedLight(dt); updateDistrict(); updateCars(dt); updatePeds(dt); updatePolice(dt); updateGameAudio(dt); updateBeach(dt); updateCoins(dt); updateMission(); updateSky(dt); updateCamera(dt);
+  updateSignals(); updateRedLight(dt); updateDistrict(); updateCars(dt); updatePeds(dt); updatePolice(dt); updateFactionCombat(dt); updateGameAudio(dt); updateBeach(dt); updateCoins(dt); updateMission(); updateSky(dt); updateCamera(dt);
   netTick(dt);
   renderer.render(scene, camera);
   updateHud(); drawMini();
