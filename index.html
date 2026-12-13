@@ -1101,7 +1101,7 @@ function save() {
 
 /* ---------- polícia e histórinha da delegacia ---------- */
 var wantedLevel = 0, wantedQuiet = 0, policeUnits = [], pedHitCooldown = 0;
-var arrest = { active: false, phase: 'none', t: 0, unit: null, startX: 0, startZ: 0, targetX: 0, targetZ: 0, lineIdx: -1 };
+var arrest = { active: false, phase: 'none', t: 0, unit: null, startX: 0, startZ: 0, targetX: 0, targetZ: 0, lineIdx: -1, officer: null, dialog: null };
 var STORY_LINES = [
   { tag: 'CENA 1 • ABORDAGEM', text: 'Sargento Rocha encostou a viatura com giroflex ligado: "Parou aí, piloto! Vamos até a delegacia registrar essa ocorrência e esclarecer tudo."' },
   { tag: 'CENA 2 • NA VIATURA', text: 'No banco de trás da viatura, você ouve o rádio chiando enquanto seguem pelas ruas da cidade rumo à Delegacia.' },
@@ -1154,6 +1154,56 @@ function beginPoliceEscort(unit) {
   setStoryLine(0);
   say('ABORDADO! RUMO À DELEGACIA', 2.0);
 }
+function removeInterviewOfficer() {
+  if (arrest.officer) { scene.remove(arrest.officer.g); arrest.officer = null; }
+  if (arrest.dialog && arrest.dialog.parentNode) arrest.dialog.parentNode.removeChild(arrest.dialog);
+  arrest.dialog = null;
+}
+function showPoliceInterview() {
+  arrest.phase = 'interview'; arrest.t = 0;
+  if (!arrest.officer) {
+    arrest.officer = makePerson('#173b78', '#b87952', '#f2f5ff', null);
+    arrest.officer.g.position.set(DELEGACIA.tx, 0, DELEGACIA.tz - 3.2);
+    arrest.officer.g.rotation.y = 0;
+    scene.add(arrest.officer.g);
+  }
+  var panel = document.createElement('div');
+  panel.id = 'policeInterview';
+  panel.style.cssText = 'position:fixed;left:50%;bottom: max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(92vw,520px);z-index:10000;background:rgba(8,14,28,.97);border:2px solid #60a5fa;border-radius:16px;padding:16px;color:#fff;font: bold 15px Arial,sans-serif;box-shadow:0 8px 30px #000;box-sizing:border-box;text-align:center;';
+  panel.innerHTML = '<div style="color:#93c5fd;font-size:12px;letter-spacing:1px;margin-bottom:8px">DELEGACIA • INTERROGATÓRIO</div><div style="font-size:19px;margin-bottom:10px">Policial: Você furou o sinal vermelho. O que tem a dizer?</div><div id="policeAnswers"></div>';
+  document.body.appendChild(panel); arrest.dialog = panel;
+  var answers = [
+    { text: 'Sim, eu errei e assumo a responsabilidade.', ok: true },
+    { text: 'Não fiz nada, a culpa foi de todo mundo.', ok: false },
+    { text: 'Vou fugir daqui agora!', ok: false }
+  ];
+  var list = panel.querySelector('#policeAnswers');
+  answers.forEach(function(a) {
+    var b = document.createElement('button'); b.type='button'; b.textContent=a.text;
+    b.style.cssText='display:block;width:100%;margin:8px 0;padding:13px 10px;border:0;border-radius:10px;background:#2563eb;color:white;font:bold 14px Arial;cursor:pointer;';
+    b.addEventListener('click', function() {
+      if (arrest.phase !== 'interview') return;
+      if (a.ok) {
+        removeInterviewOfficer(); arrest.phase='release'; arrest.t=0;
+        setStoryLine(3); say('Resposta aceita. Você foi liberado!',2.5);
+      } else {
+        panel.innerHTML='<div style="font-size:24px;color:#f87171;margin:8px">VOCÊ FOI PRESO!</div><div>O policial não acreditou na sua resposta. Aguarde o fim da detenção.</div>';
+        arrest.phase='jail'; arrest.t=0;
+      }
+    });
+    list.appendChild(b);
+  });
+}
+function finishPoliceStation() {
+  removeInterviewOfficer();
+  arrest.active=false; arrest.phase='none'; arrest.unit=null;
+  setStoryLine(-1); wantedLevel=0; wantedQuiet=0; refreshWantedHud();
+  policeUnits.forEach(function(pu){scene.remove(pu.g);}); policeUnits=[];
+  G.hp=Math.max(G.hp,75);
+  P.x=DELEGACIA.tx; P.z=DELEGACIA.tz+2.5; P.h=0; P.y=0;
+  pl.g.position.set(P.x,0,P.z); pl.g.rotation.set(0,0,0); CAM.yaw=0;
+  say('LIBERADO NA DELEGACIA',2.4); save();
+}
 function updateArrestStory(dt) {
   if (!arrest.active) return false;
   arrest.t += dt;
@@ -1177,33 +1227,28 @@ function updateArrestStory(dt) {
     return true;
   }
   if (arrest.phase === 'station') {
-    pl.g.visible = true;
-    P.x = DELEGACIA.tx;
-    P.z = DELEGACIA.tz;
-    P.y = 0;
-    pl.g.position.set(P.x, 0, P.z);
-    pl.g.rotation.set(0, Math.PI, 0);
-    animatePerson(pl, 0, dt, false);
-    if (arrest.t >= 3.4) {
-      arrest.active = false;
-      arrest.phase = 'none';
-      arrest.unit = null;
-      setStoryLine(-1);
-      wantedLevel = 0;
-      wantedQuiet = 0;
-      refreshWantedHud();
-      policeUnits.forEach(function (pu) { scene.remove(pu.g); });
-      policeUnits = [];
-      G.hp = Math.max(G.hp, 75);
-      P.x = DELEGACIA.tx;
-      P.z = DELEGACIA.tz + 2.5;
-      P.h = 0;
-      P.y = 0;
-      pl.g.position.set(P.x, 0, P.z);
-      pl.g.rotation.set(0, 0, 0);
-      CAM.yaw = 0;
-      say('QUEIXA REGISTRADA! LIBERADO NA DELEGACIA', 2.4);
-      save();
+    pl.g.visible = true; P.x=DELEGACIA.tx; P.z=DELEGACIA.tz+1.5; P.y=0;
+    pl.g.position.set(P.x,0,P.z); pl.g.rotation.set(0,Math.PI,0);
+    animatePerson(pl,0,dt,false);
+    if (arrest.t >= 2.5) showPoliceInterview();
+    return true;
+  }
+  if (arrest.phase === 'interview') {
+    pl.g.visible=true; P.x=DELEGACIA.tx; P.z=DELEGACIA.tz+1.5;
+    pl.g.position.set(P.x,0,P.z); animatePerson(pl,0,dt,false);
+    return true;
+  }
+  if (arrest.phase === 'release') {
+    arrest.t += 0;
+    if (arrest.t >= 2.5) finishPoliceStation();
+    return true;
+  }
+  if (arrest.phase === 'jail') {
+    if (arrest.t >= 7) {
+      removeInterviewOfficer();
+      arrest.phase='release'; arrest.t=0;
+      if (arrest.dialog) arrest.dialog.innerHTML='<div style="font-size:22px;color:#fbbf24">FIM DA DETENÇÃO</div><div>Você cumpriu sua punição e foi liberado.</div>';
+      say('Você cumpriu a detenção.',2.5);
     }
     return true;
   }
