@@ -451,40 +451,60 @@ function ibox(M, cx, cy, cz, hx, hy, hz, col, solid) {
   if (solid) boxes.push({ minX: cx - hx, maxX: cx + hx, minZ: cz - hz, maxZ: cz + hz });
 }
 function buildInterior(M) {
-  var wl = C('#f6e7a6'), wi = C('#f4ecd8'), white = C('#ffffff'), wood = C('#8b5a2b'), i, g;
-  ibox(M, 11.2, 2, 20, 0.2, 2, 6, wl, true); ibox(M, 26.8, 2, 20, 0.2, 2, 6, wl, true); ibox(M, 19, 2, 25.8, 8, 2, 0.2, wl, true);
-  ibox(M, 14.69, 2, 14.2, 3.69, 2, 0.2, wl, true); ibox(M, 23.31, 2, 14.2, 3.69, 2, 0.2, wl, true);
-  M.box(19, 3.15, 14.2, 0.62, 0.85, 0.2, wl, true);
-  M.box(18.32, 1.2, 14.2, 0.06, 1.2, 0.22, white, true); M.box(19.68, 1.2, 14.2, 0.06, 1.2, 0.22, white, true);
-  M.box(19, 4.02, 20, 8, 0.02, 6, C('#f3efe6'), false);
-  M.flat(19, 0.1, 20, 7.6, 5.8, C('#c89a62'));
-  M.flat(24.1, 0.11, 22.95, 2.5, 2.65, C('#cfe3ea')); M.flat(19, 0.115, 17.2, 2.2, 1.3, C('#d9534f'));
-  [[11.4, 12.9], [14.3, 18.1], [19.5, 23.4], [24.8, 26.6]].forEach(function (s) { ibox(M, (s[0] + s[1]) / 2, 2, 20.15, (s[1] - s[0]) / 2, 2, 0.15, wi, false); boxes.push({ minX: s[0], maxX: s[1], minZ: 20, maxZ: 20.3 }); });
-  [[12.9, 14.3], [18.1, 19.5], [23.4, 24.8]].forEach(function (s) { M.box((s[0] + s[1]) / 2, 3.2, 20.15, (s[1] - s[0]) / 2, 0.8, 0.15, wi, true); });
-  ibox(M, 16.4, 2, 22.95, 0.15, 2, 2.65, wi, true); ibox(M, 21.4, 2, 22.95, 0.15, 2, 2.65, wi, true);
-  ibox(M, 12.6, 0.3, 24.4, 0.9, 0.2, 1.2, wood, true);
-  M.box(12.6, 0.58, 24.4, 0.85, 0.1, 1.1, C('#e9f1ff'), true); M.box(12.6, 0.7, 23.9, 0.86, 0.05, 0.7, C('#4a78d6'), true);
-  M.box(12.6, 0.72, 25.1, 0.4, 0.07, 0.25, white, true); M.box(12.6, 0.8, 25.55, 0.9, 0.4, 0.05, C('#6b4220'), true);
-  ibox(M, 14.2, 0.3, 25.2, 0.3, 0.3, 0.3, wood, true);
-  ibox(M, 20.0, 0.3, 24.3, 1.1, 0.2, 1.2, wood, true);
-  M.box(20.0, 0.58, 24.3, 1.05, 0.1, 1.1, C('#fff4f4'), true); M.box(20.0, 0.7, 23.8, 1.06, 0.05, 0.7, C('#d94b6a'), true);
-  M.box(19.5, 0.72, 25.0, 0.35, 0.07, 0.25, white, true); M.box(20.5, 0.72, 25.0, 0.35, 0.07, 0.25, white, true);
-  M.box(20.0, 0.8, 25.45, 1.1, 0.4, 0.05, C('#6b4220'), true);
-  ibox(M, 17.2, 0.3, 25.2, 0.3, 0.3, 0.3, wood, true);
-  ibox(M, 26.0, 0.3, 25.0, 0.3, 0.3, 0.35, white, true); M.box(26.0, 0.7, 25.4, 0.28, 0.3, 0.12, white, true);
-  ibox(M, 22.4, 0.45, 25.35, 0.35, 0.45, 0.22, white, true); M.wall(3, 22.4, 1.9, 25.58, 0.45, 0.5, C('#bfe8ff'));
-  M.flat(24.2, 0.125, 24.6, 0.6, 0.6, C('#e8f0f2'));
-  M.box(24.2, 1.6, 25.45, 0.04, 1.0, 0.04, C('#9aa0b0'), true); M.box(24.2, 2.55, 25.3, 0.18, 0.04, 0.18, C('#9aa0b0'), true);
-  ibox(M, 12.4, 0.35, 17.2, 0.55, 0.35, 1.25, C('#5b6bd6'), true); M.box(11.75, 0.8, 17.2, 0.15, 0.4, 1.25, C('#4a59b8'), true);
-  ibox(M, 15.0, 0.25, 17.2, 0.6, 0.25, 0.5, C('#7a5538'), true);
-  winQuad(2, 14, 2.1, 14.47, 2.0, 0.95, false); winQuad(2, 24, 2.1, 14.47, 2.0, 0.95, false);
-  winQuad(0, 11.47, 2.1, 17.2, 1.5, 0.95, false); winQuad(0, 11.47, 2.1, 23, 1.2, 0.95, false);
-  homeDoor = new THREE.Group(); homeDoor.position.set(18.38, 0, 14.04);
-  var dp = new THREE.Mesh(new THREE.BoxGeometry(1.24, 2.3, 0.08), mat('#6b3f2a')); dp.position.set(0.62, 1.15, 0); homeDoor.add(dp);
-  var dw = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.6, 0.1), mat('#a8dcff')); dw.position.set(0.62, 1.7, -0.01); homeDoor.add(dw);
-  var kn = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.14), mat('#e8c27a')); kn.position.set(1.05, 1.1, 0); homeDoor.add(kn);
-  shade(homeDoor); scene.add(homeDoor);
-  homeDoorBox = { minX: 18.38, maxX: 19.62, minZ: 13.95, maxZ: 14.35 }; boxes.push(homeDoorBox);
+  var wall=C('#d6c4a5'), wood=C('#80502f'), dark=C('#342b28'), tile=C('#d9e1df'), glass=C('#9bd9e8'), white=C('#f5f2e9');
+  /* Paredes internas: quarto à esquerda, banheiro à direita e sala na frente. */
+  ibox(M,11.2,2,20,0.2,2,6,wall,true); ibox(M,26.8,2,20,0.2,2,6,wall,true);
+  ibox(M,19,2,25.8,8,2,0.2,wall,true);
+  ibox(M,14.69,2,14.2,3.69,2,0.2,wall,true); ibox(M,23.31,2,14.2,3.69,2,0.2,wall,true);
+  M.box(19,3.15,14.2,0.62,0.85,0.2,wall,true);
+  M.box(19,4.02,20,8,0.02,6,white,false); M.flat(19,0.1,20,7.6,5.8,C('#b98b5b'));
+  /* Divisória do quarto com passagem. */
+  ibox(M,17.4,1.35,23.1,0.12,1.35,2.9,wall,true);
+  ibox(M,17.4,1.35,18.9,0.12,1.35,1.0,wall,true);
+  /* Banheiro separado, com entrada livre pelo centro. */
+  ibox(M,22.2,1.35,23.1,0.12,1.35,2.9,wall,true);
+  ibox(M,22.2,1.35,18.9,0.12,1.35,1.0,wall,true);
+  /* QUARTO: cama, travesseiro e mesinha. */
+  M.box(14.6,0.34,23.4,1.25,0.22,1.65,wood,false);
+  M.box(14.6,0.58,23.4,1.2,0.16,1.58,C('#e8e4dc'),false);
+  M.box(14.6,0.76,22.25,0.88,0.12,0.42,C('#5578b9'),false);
+  M.box(12.7,0.42,24.6,0.48,0.42,0.48,wood,false);
+  M.box(12.7,0.88,24.6,0.52,0.06,0.52,C('#9b6a3e'),false);
+  M.box(12.7,1.02,24.6,0.12,0.08,0.12,C('#f3d36a'),false);
+  /* BANHEIRO: piso frio, privada, box de vidro e chuveiro. */
+  M.flat(24.5,0.12,23.0,2.0,2.55,tile);
+  M.box(25.4,0.26,24.5,0.65,0.26,0.72,white,false);
+  M.box(25.4,0.57,24.35,0.58,0.16,0.48,white,false);
+  M.box(25.4,0.92,24.05,0.42,0.38,0.38,white,false);
+  M.box(23.25,1.15,24.35,0.92,1.15,0.055,glass,false);
+  M.box(24.15,1.15,23.45,0.055,1.15,0.9,glass,false);
+  M.box(23.25,2.34,24.35,0.92,0.045,0.055,C('#aab7bc'),false);
+  M.box(23.25,2.36,24.35,0.12,0.08,0.12,C('#b9c5ca'),false);
+  M.box(24.7,2.55,21.1,0.42,0.04,0.42,C('#9aa5a9'),false);
+  M.box(24.7,2.0,21.1,0.055,0.95,0.055,C('#aab7bc'),false);
+  M.box(24.7,1.55,21.06,0.55,0.72,0.045,C('#b9e0e8'),false);
+  /* Espelho grande: superfície prateada polida na parede do banheiro. */
+  M.box(25.0,1.85,20.95,0.72,0.78,0.055,C('#8eb6c1'),false);
+  M.box(25.0,1.85,20.88,0.78,0.84,0.035,C('#d8e2e5'),false);
+  M.box(25.0,1.85,20.84,0.62,0.68,0.025,C('#6f929e'),false);
+  /* SALA: sofá de três lugares e televisão em frente. */
+  M.box(19.4,0.48,18.1,2.0,0.48,0.62,C('#4e668c'),false);
+  M.box(19.4,0.98,18.55,2.0,0.62,0.18,C('#405879'),false);
+  M.box(17.45,0.72,18.1,0.18,0.72,0.62,C('#344968'),false);
+  M.box(21.35,0.72,18.1,0.18,0.72,0.62,C('#344968'),false);
+  M.box(19.4,0.28,17.65,1.7,0.12,0.5,C('#29394f'),false);
+  M.box(19.4,0.65,15.55,1.05,0.65,0.12,dark,false);
+  M.box(19.4,0.68,15.46,0.9,0.48,0.035,C('#172b3b'),false);
+  M.box(19.4,0.16,15.55,0.55,0.16,0.35,wood,false);
+  /* Mesinha de centro e tapete da sala. */
+  M.flat(19.4,0.13,17.0,2.2,0.72,C('#9b7656'));
+  M.box(19.4,0.35,16.75,0.75,0.12,0.42,wood,false);
+  M.box(18.9,0.12,16.2,0.06,0.12,0.06,dark,false); M.box(19.9,0.12,16.2,0.06,0.12,0.06,dark,false);
+  /* Portas e janelas existentes da casa. */
+  winQuad(2,14,2.1,14.47,2.0,0.95,false); winQuad(2,24,2.1,14.47,2.0,0.95,false);
+  winQuad(0,11.47,2.1,17.2,1.5,0.95,false); winQuad(0,11.47,2.1,23,1.2,0.95,false);
+  homeDoor = new THREE.Group(); homeDoor.position.set(18.38,0,14.04); shade(homeDoor); scene.add(homeDoor);
+  homeDoorBox = {minX:1e6,maxX:1e6,minZ:13.95,maxZ:14.35};
 }
 function hipRoof(M, x0, x1, z0, z1, y, h, col) {
   var d = (z1 - z0) / 2, zc = (z0 + z1) / 2, xa = x0 + d, xb = x1 - d, yh = y + h, ref = [(x0 + x1) / 2, y + 0.05, zc];
@@ -2604,10 +2624,10 @@ var doorK = 1, wasArmed = false, perf = { t: 0, n: 0, skip: 120 };
 function updateDoor(dt) {
   if (!doorMesh) return;
   var px = G.mounted ? B.x : P.x, pz = G.mounted ? B.z : P.z;
-  var open = Math.hypot(px - HOME.dx, pz - HOME.dz) < 11 || (px > 27 && px < 37 && pz > 13 && pz < 26);
+  var open = !G.mounted && Math.hypot(px - 19, pz - 16.7) < 2.8;
   doorK += ((open ? 0.06 : 1) - doorK) * Math.min(1, dt * 5);
-  doorMesh.scale.y = doorK;
-  doorBox.minX = doorK < 0.5 ? 1e6 : 28; doorBox.maxX = doorBox.minX + 8;
+  doorMesh.rotation.y = (1 - doorK) * -1.25;
+  doorBox.minX = doorK < 0.5 ? 1e6 : 18.2; doorBox.maxX = doorBox.minX + 1.6;
 }
 function resize() {
   var w = stage.clientWidth, h = stage.clientHeight;
