@@ -536,7 +536,8 @@ function buildHome(M, r) {
   M.box(36.5, 2, 14, 0.5, 2, 0.2, cream, true); boxes.push({ minX: 36, maxX: 37, minZ: 13.8, maxZ: 14.2 });
   M.box(32, 3.6, 14, 4, 0.4, 0.2, cream, true);
   M.flat(32, 0.1, 20, 4.8, 5.8, conc);
-  M.box(32, 4.02, 20, 5, 0.02, 6, C('#d8d0bc'), false);
+  // Forro plano da garagem: espessura suficiente para evitar cintilação/recorte no telhado.
+  M.box(32, 4.02, 20, 5, 0.10, 6, C('#d8d0bc'), false);
   M.box(24, 4.1, 13, 14, 0.12, 0.08, dark, true); M.box(24, 4.1, 27, 14, 0.12, 0.08, dark, true);
   M.box(10, 4.1, 20, 0.08, 0.12, 7, dark, true); M.box(38, 4.1, 20, 0.08, 0.12, 7, dark, true);
   hipRoof(M, 10, 38, 13, 27, 4, 2.6, C('#e8731a'));
@@ -2575,14 +2576,27 @@ function updateHome(dt) {
   houseAmb += (target - houseAmb) * Math.min(1, dt * 4);
 }
 
-var doorK = 1, wasArmed = false, perf = { t: 0, n: 0, skip: 120 };
+var doorK = 1, homeDoorK = 1, wasArmed = false, perf = { t: 0, n: 0, skip: 120 };
 function updateDoor(dt) {
-  if (!doorMesh) return;
   var px = G.mounted ? B.x : P.x, pz = G.mounted ? B.z : P.z;
-  var open = !G.mounted && Math.hypot(px - 19, pz - 14.2) < 2.8;
-  doorK += ((open ? 0.06 : 1) - doorK) * Math.min(1, dt * 5);
-  doorMesh.rotation.y = (1 - doorK) * -1.35;
-  doorBox.minX = doorK < 0.5 ? 1e6 : 18.1; doorBox.maxX = doorBox.minX + 1.8; doorBox.minZ = 14.0; doorBox.maxZ = 14.4;
+  // Portão da garagem: abre levantando quando o jogador chega à entrada (x=32, z=14).
+  if (doorMesh) {
+    var garageOpen = !G.mounted && Math.hypot(px - 32, pz - 14.2) < 4.2;
+    doorK += ((garageOpen ? 0 : 1) - doorK) * Math.min(1, dt * 4.5);
+    doorMesh.position.y = 3.2 + (1 - doorK) * 3.5;
+    doorBox.minX = doorK < 0.12 ? 1e6 : 28;
+    doorBox.maxX = doorBox.minX + 8;
+    doorBox.minZ = 13.8; doorBox.maxZ = 14.2;
+  }
+  // Porta social: abre para dentro ao se aproximar da entrada da casa (x=19, z=14).
+  if (homeDoor) {
+    var houseOpen = !G.mounted && Math.hypot(px - 19, pz - 14.2) < 3.0;
+    homeDoorK += ((houseOpen ? 0 : 1) - homeDoorK) * Math.min(1, dt * 5);
+    homeDoor.rotation.y = (1 - homeDoorK) * -1.35;
+    homeDoorBox.minX = homeDoorK < 0.12 ? 1e6 : 18.38;
+    homeDoorBox.maxX = homeDoorBox.minX + 1.24;
+    homeDoorBox.minZ = 13.95; homeDoorBox.maxZ = 14.35;
+  }
 }
 function resize() {
   var w = stage.clientWidth, h = stage.clientHeight;
