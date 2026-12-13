@@ -936,7 +936,8 @@ function pushOut(p, r) {
 }
 
 /* ---------- personagem ---------- */
-function makePerson(shirt, skin, stripe, helmetCol) {
+function makePerson(shirt, skin, stripe, helmetCol, gender) {
+  gender = gender || 'male';
   var g = new THREE.Group(), body = new THREE.Group(); g.add(body);
   var bare = new THREE.Group(); bare.position.y = 1.6; body.add(bare);
   bare.add(new THREE.Mesh(new THREE.SphereGeometry(0.3, 16, 12), mat(skin)));
@@ -950,6 +951,12 @@ function makePerson(shirt, skin, stripe, helmetCol) {
     bare.visible = false;
   }
   addBox(body, mat(shirt), 0.56, 0.7, 0.34, 0, 1.0, 0);
+  if (gender === 'female') {
+    var hair = new THREE.Mesh(new THREE.SphereGeometry(0.34, 14, 10), mat('#342018'));
+    hair.scale.set(1.02, 0.72, 1.02); hair.position.set(0, 1.84, -0.045); body.add(hair);
+    var skirt = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.34, 0.42, 10), mat(shirt));
+    skirt.position.set(0, 0.57, 0); body.add(skirt);
+  }
   if (stripe) { addBox(body, mat(stripe), 0.58, 0.1, 0.36, 0, 1.2, 0); addBox(body, mat(stripe), 0.58, 0.1, 0.36, 0, 0.9, 0); }
   function limb(x, y, w, len, col) {
     var p = new THREE.Group(); p.position.set(x, y, 0); addBox(p, mat(col), w, len, w + 0.04, 0, -len / 2, 0); body.add(p); return p;
@@ -958,7 +965,7 @@ function makePerson(shirt, skin, stripe, helmetCol) {
   var armL = limb(-0.38, 1.3, 0.14, 0.6, shirt), armR = limb(0.38, 1.3, 0.14, 0.6, shirt);
   addBox(legL, mat('#f4f4f4'), 0.19, 0.1, 0.3, 0, -0.66, 0.05); addBox(legR, mat('#f4f4f4'), 0.19, 0.1, 0.3, 0, -0.66, 0.05);
   return {
-    g: g, body: body, legL: legL, legR: legR, armL: armL, armR: armR,
+    g: g, body: body, legL: legL, legR: legR, armL: armL, armR: armR, gender: gender,
     heads: helm ? [bare, helm] : [bare],
     an: { phase: Math.random() * 6.2832, w: 0, r: 0, air: 0, t: Math.random() * 20, spd: 0 },
     setHelmet: function (on) { if (helm) { helm.visible = on; bare.visible = !on; } }
@@ -1541,7 +1548,7 @@ var pedestrianScreamCooldown = 0;
 var ambulanceIncidentCooldown = 0;
 for (var pI = 0; pI < 46; pI++) {
   var pk = Math.floor(rnd(0, NR)), side = pk === 0 ? 1 : (pk === NR - 1 ? -1 : (Math.random() < 0.5 ? 1 : -1));
-  var pp = makePerson(pick(SHIRTS), pick(SKINS), null); scene.add(pp.g); shade(pp.g);
+  var pp = makePerson(pick(SHIRTS), pick(SKINS), null, null, Math.random() < 0.5 ? 'female' : 'male'); scene.add(pp.g); shade(pp.g);
   peds.push({ m: pp, axis: Math.random() < 0.5 ? 0 : 1, lat: rc(pk) + side * 10, dir: Math.random() < 0.5 ? 1 : -1, pos: rnd(-HALF, HALF), v: rnd(1.4, 2.4), t: rnd(0, 6) });
 }
 
@@ -1577,7 +1584,7 @@ addBox(hospitalGroup,mat('#ffffff'),4.2,1.1,0.34,0,5.8,8.36);
 addBox(hospitalGroup,mat('#dc2626'),6,0.8,0.35,0,12.1,8.4);
 for (var cw = 0; cw < 18; cw++) {
   var ci = Math.floor(rnd(1, NR - 1)), cj = Math.floor(rnd(1, NR - 1));
-  var cp = makePerson(pick(SHIRTS), pick(SKINS), null); scene.add(cp.g); shade(cp.g);
+  var cp = makePerson(pick(SHIRTS), pick(SKINS), null, null, Math.random() < 0.5 ? 'female' : 'male'); scene.add(cp.g); shade(cp.g);
   var crossAxis=Math.random()<0.5?0:1;
   var crossCenter=crossAxis===0?rc(ci):rc(cj);
   var crossStart=crossCenter+(Math.random()<0.5?-9:9);
@@ -3013,11 +3020,17 @@ function updateAmbulance(dt) {
 }
 var npcVoiceTimer=2.5;
 var npcVoiceLines=['E aí, beleza?','Tá sabendo da novidade?','Hoje a cidade tá movimentada.','Bora dar uma volta?','Cuidado com essa moto!','Rapaz, que calor hoje.','Você viu aquilo ali?','Depois a gente se fala.','Tudo certo por aqui?','Vamos ficar por aqui mesmo.','Que movimento é esse hoje?','Olha a moto passando!','Vou ali e já volto.','Rapaz, tô com fome.','Você mora por aqui?','Essa praia tá cheia hoje.','Bora dar um rolê?','Fica esperto no trânsito!','Que dia bonito, hein?','Até mais, parceiro!'];
-function speakNearbyNpc(distance){
-  if(!window.speechSynthesis||!window.SpeechSynthesisUtterance||distance>25||speechSynthesis.speaking)return;
-  var msg=new SpeechSynthesisUtterance(pick(npcVoiceLines));msg.lang='pt-BR';msg.rate=rnd(0.88,1.10);msg.pitch=rnd(0.76,1.24);msg.volume=clamp(1-distance/29,0.12,0.9);
-  var voices=speechSynthesis.getVoices(),pt=voices.filter(function(v){return /^pt(-|_)?BR$/i.test(v.lang)||/portugu[eê]s.*brasil/i.test(v.name);});if(pt.length)msg.voice=pt[Math.floor(Math.random()*pt.length)];
-  try{speechSynthesis.speak(msg);}catch(e){}
+function speakNearbyNpc(distance, gender){
+  if(!window.speechSynthesis||!window.SpeechSynthesisUtterance||distance>25||window.speechSynthesis.speaking)return;
+  gender=gender||'male';
+  var msg=new SpeechSynthesisUtterance(pick(npcVoiceLines));msg.lang='pt-BR';
+  msg.rate=gender==='female'?rnd(0.94,1.08):rnd(0.86,1.00);
+  msg.pitch=gender==='female'?rnd(1.08,1.32):rnd(0.78,0.98);
+  msg.volume=clamp(1-distance/29,0.12,0.9);
+  var voices=window.speechSynthesis.getVoices(),pt=voices.filter(function(v){return /^pt(-|_)?BR$/i.test(v.lang)||/portugu[eê]s.*brasil/i.test(v.name);});
+  var genderVoices=pt.filter(function(v){return gender==='female'?/female|femin|woman|maria|luciana|camila|fernanda|female/i.test(v.name):/male|mascul|man|daniel|ricardo|felipe/i.test(v.name);});
+  if(genderVoices.length)msg.voice=genderVoices[Math.floor(Math.random()*genderVoices.length)];else if(pt.length)msg.voice=pt[Math.floor(Math.random()*pt.length)];
+  try{window.speechSynthesis.speak(msg);}catch(e){}
 }
 function updateGameAudio(dt) {
   if(!G.started)return;
@@ -3028,12 +3041,12 @@ function updateGameAudio(dt) {
   for(i=0;i<peds.length;i++){
     p=peds[i];if(!p||p.medicalState||p.downT>0||!p.m||!p.m.g.visible)continue;
     x=p.axis===0?p.pos:p.lat;z=p.axis===0?p.lat:p.pos;d=Math.hypot(tx-x,tz-z);
-    if(d<25){nearby.push(d);if(d<nearNpc)nearNpc=d;}
+    if(d<25){nearby.push({distance:d,gender:p.m.gender||'male'});if(d<nearNpc)nearNpc=d;}
   }
   /* Também inclui todos os integrantes dos grupos de conversa. */
   for(i=0;i<chatGroups.length;i++)for(j=0;j<chatGroups[i].length;j++){
     p=chatGroups[i][j];d=Math.hypot(tx-p.pos,tz-p.lat);nearChat=Math.min(nearChat,d);
-    if(d<25){nearby.push(d);if(d<nearNpc)nearNpc=d;}
+    if(d<25){nearby.push({distance:d,gender:p.m.gender||'male'});if(d<nearNpc)nearNpc=d;}
   }
   /* Uma fala por vez, escolhida entre qualquer NPC que esteja perto do jogador. */
   if(npcVoiceTimer<=0){
