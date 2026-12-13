@@ -3053,7 +3053,7 @@ function updateGameAudio(dt) {
   /* Também inclui todos os integrantes dos grupos de conversa. */
   for(i=0;i<chatGroups.length;i++)for(j=0;j<chatGroups[i].length;j++){
     p=chatGroups[i][j];d=Math.hypot(tx-p.pos,tz-p.lat);nearChat=Math.min(nearChat,d);
-    if(d<25){nearby.push({distance:d,gender:p.m.gender||'male'});if(d<nearNpc)nearNpc=d;}
+    if(d<4.5){nearby.push({distance:d,gender:p.m.gender||'male'});if(d<nearNpc)nearNpc=d;}
   }
   /* Uma fala por vez, escolhida entre qualquer NPC que esteja perto do jogador. */
   if(npcVoiceTimer<=0){
