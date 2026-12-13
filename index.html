@@ -591,11 +591,7 @@ function buildCoreBlock(bi, bj) {
       var col = C(pick(dirtyPal));
       M.box(lcx, h / 2, lcz, hx, h / 2, hz, col, true);
       boxes.push({ minX: lcx - hx, maxX: lcx + hx, minZ: lcz - hz, maxZ: lcz + hz });
-      /* Reboco manchado e pichações em todas as fachadas principais. */
-      M.box(lcx - 2.8, 1.35, lcz - hz - 0.055, 1.1, 0.22, 0.05, C('#5a5148'), false);
-      M.box(lcx + 2.2, 2.15, lcz - hz - 0.06, 1.25, 0.13, 0.05, C('#d34d78'), false);
-      M.box(lcx + 2.55, 1.82, lcz - hz - 0.06, 0.14, 0.52, 0.05, C('#e2bd42'), false);
-      M.box(lcx - 2.2, 2.7, lcz - hz - 0.06, 0.95, 0.12, 0.05, C('#39a6a0'), false);
+      /* Fachadas sem enfeites coloridos ou manchas escuras. */
       windows(M, lcx, lcz, hx, hz, h, tower, r);
       if (lm && lm.name === 'Delegacia') buildDelegaciaDetails(lcx, lcz, hx, hz, h);
       if (tower) M.box(lcx, h + 0.35, lcz, hx + 0.3, 0.35, hz + 0.3, C('#55556a'), true);
