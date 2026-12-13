@@ -284,32 +284,9 @@ var grassTex = noiseTex('#5bbf62', ['rgba(255,255,255,0.07)', 'rgba(0,0,0,0.07)'
 grassTex.repeat.set(240, 240);
 var ground = new THREE.Mesh(new THREE.PlaneGeometry(2400, 2400), new THREE.MeshLambertMaterial({ map: grassTex }));
 ground.rotation.x = -Math.PI / 2; ground.position.y = -0.05; ground.receiveShadow = true; scene.add(ground);
-/* Praia dentro da cidade, no antigo quarteirão de parque (acessível pelas ruas) */
-var BEACH={minX:-144,maxX:-84,minZ:-68,maxZ:-8,sandEnd:-111,waterStart:-99};
-var sandTex=noiseTex('#e9c56e',['rgba(255,255,255,0.28)','rgba(174,126,48,0.15)','rgba(255,244,190,0.22)'],128,27);sandTex.repeat.set(4,7);
-var beachSand=new THREE.Mesh(new THREE.PlaneGeometry(33,60),new THREE.MeshStandardMaterial({map:sandTex,color:0xffe39a,roughness:0.96}));
-beachSand.rotation.x=-Math.PI/2;beachSand.position.set(-127.5,0.085,-38);beachSand.receiveShadow=true;scene.add(beachSand);
-var wetTex=noiseTex('#bca77a',['rgba(255,255,255,0.18)','rgba(70,90,90,0.13)'],128,31);wetTex.repeat.set(2,7);
-var wetSand=new THREE.Mesh(new THREE.PlaneGeometry(6,60),new THREE.MeshStandardMaterial({map:wetTex,color:0xd4c08c,roughness:0.48}));
-wetSand.rotation.x=-Math.PI/2;wetSand.position.set(-108,0.095,-38);scene.add(wetSand);
-var shallowSea=new THREE.Mesh(new THREE.PlaneGeometry(6,60),new THREE.MeshStandardMaterial({color:0x238fc4,roughness:0.18,metalness:0.08,transparent:true,opacity:0.94}));
-shallowSea.rotation.x=-Math.PI/2;shallowSea.position.set(-102,0.105,-38);scene.add(shallowSea);
-var waterTex=noiseTex('#176fb5',['rgba(115,205,255,0.20)','rgba(0,35,105,0.24)','rgba(225,245,255,0.14)'],128,41);waterTex.repeat.set(5,9);
-var waterBump=noiseTex('#808080',['#666666','#999999','#b0b0b0'],128,43);waterBump.repeat.set(5,9);
-var seaGeo=new THREE.PlaneGeometry(15,60,48,150);
-var seaMat=new THREE.MeshPhongMaterial({map:waterTex,bumpMap:waterBump,bumpScale:0.3,color:0x258fca,specular:0xd8f5ff,shininess:150,side:THREE.DoubleSide});
-var sea=new THREE.Mesh(seaGeo,seaMat);sea.rotation.x=-Math.PI/2;sea.position.set(-91.5,0.17,-38);sea.receiveShadow=false;scene.add(sea);
-var foamLines=[];
-for(var fo=0;fo<4;fo++){var fg=new THREE.Mesh(new THREE.PlaneGeometry(0.28,58),new THREE.MeshBasicMaterial({color:0x42b7ed,transparent:true,opacity:0.42,side:THREE.DoubleSide}));fg.rotation.x=-Math.PI/2;fg.position.set(-99.5+fo*0.85,0.19,-38);scene.add(fg);foamLines.push(fg);}
-function makeBeachPalm(x,z,scale){
- var palm=new THREE.Group(),trunk=new THREE.Mesh(new THREE.CylinderGeometry(0.16*scale,0.28*scale,4.6*scale,8),mat('#8a6038'));trunk.position.y=2.3*scale;palm.add(trunk);
- for(var lf=0;lf<8;lf++){var leaf=new THREE.Mesh(new THREE.ConeGeometry(1.65*scale,0.2*scale,8),mat(lf%2?'#187b42':'#23994e'));leaf.position.y=4.55*scale;leaf.rotation.z=Math.PI/2;leaf.rotation.y=lf*Math.PI/4;leaf.rotation.x=0.18*Math.sin(lf);palm.add(leaf);}
- palm.position.set(x,0,z);shade(palm);scene.add(palm);
-}
-makeBeachPalm(-139,-58,0.9);makeBeachPalm(-139,-17,0.82);makeBeachPalm(-119,-61,0.7);
-function makeBeachUmbrella(x,z,color){var u=new THREE.Group(),pole=new THREE.Mesh(new THREE.CylinderGeometry(0.055,0.07,2.7,10),mat('#f5f5f4'));pole.position.y=1.35;u.add(pole);var canopy=new THREE.Mesh(new THREE.ConeGeometry(2.65,0.78,16),mat(color));canopy.position.y=2.62;u.add(canopy);var cap=new THREE.Mesh(new THREE.SphereGeometry(0.11,8,6),mat('#f8fafc'));cap.position.y=3.02;u.add(cap);u.position.set(x,0,z);shade(u);scene.add(u);}
-makeBeachUmbrella(-119,-29,'#facc15');makeBeachUmbrella(-132,-39,'#f97316');makeBeachUmbrella(-111,-50,'#38bdf8');makeBeachUmbrella(-128,-17,'#fb7185');
-function updateBeach(dt){var t=performance.now()*0.001,pos=sea.geometry.attributes.position;for(var i=0;i<pos.count;i++){var x=pos.getX(i),y=pos.getY(i);pos.setZ(i,Math.sin(y*0.28+t*1.45+x*0.11)*0.065+Math.sin(y*0.53-t*1.75)*0.03+Math.sin((x+y)*0.22+t*0.8)*0.015);}pos.needsUpdate=true;sea.geometry.computeVertexNormals();for(var j=0;j<foamLines.length;j++){foamLines[j].position.z=-38+Math.sin(t*1.2+j*1.7)*0.8;foamLines[j].material.opacity=0.28+0.25*(0.5+0.5*Math.sin(t*2.3+j));}}
+/* Praia removida: área de água desativada para manter os sistemas antigos sem natação. */
+var BEACH={minX:9999,maxX:10000,minZ:9999,maxZ:10000,sandEnd:9999,waterStart:9999};
+function updateBeach(){}
 (function () {
   var mm = new THREE.MeshLambertMaterial({ color: 0xcdb892 });
   for (var i = 0; i < 16; i++) {
@@ -798,7 +775,7 @@ function buildMedians(M) { // canteiro central com palmeiras nas avenidas
       M.box(mid, 0.11, rc(k), hl, 0.11, 1.0, C('#d0d2da'), true); M.flat(mid, 0.23, rc(k), hl - 0.2, 0.75, C('#5fc060'));
       M.box(rc(k), 0.11, mid, 1.0, 0.11, hl, C('#d0d2da'), true); M.flat(rc(k), 0.23, mid, 0.75, hl - 0.2, C('#5fc060'));
       n = Math.floor((a1 - a0) / 18);
-      for (t = 0; t < n; t++) { sp = a0 + 9 + t * 18; addPalm(M, sp, rc(k)); addPalm(M, rc(k), sp); }
+      /* Árvores centrais removidas para liberar as pistas. */
     }
   }
 }
@@ -1288,7 +1265,7 @@ function finishPoliceStation() {
   removeInterviewOfficer();
   arrest.active=false; arrest.phase='none'; arrest.unit=null;
   setStoryLine(-1); wantedLevel=0; wantedQuiet=0; refreshWantedHud();
-  policeUnits.forEach(function(pu){scene.remove(pu.g);}); policeUnits=[];
+  policeUnits.forEach(function(pu){scene.remove(pu.g);if(pu.officer)scene.remove(pu.officer.g);}); policeUnits=[];
   G.hp=Math.max(G.hp,75);
   P.x=DELEGACIA.tx; P.z=DELEGACIA.tz+2.5; P.h=0; P.y=0;
   pl.g.position.set(P.x,0,P.z); pl.g.rotation.set(0,0,0); CAM.yaw=0;
@@ -1961,6 +1938,27 @@ function updatePolice(dt) {
     u.g.children[u.g.children.length - 1].visible = Math.sin(u.phase) <= 0;
     var dist = Math.hypot(tx - u.g.position.x, tz - u.g.position.z);
     nearest = Math.min(nearest, dist);
+    /* Se o jogador descer da moto e tentar fugir a pé, o policial abandona a viatura e avança a pé. */
+    if (G.started && wantedLevel > 0 && !G.mounted && dist > 9 && dist < 34) {
+      if (!u.officer) {
+        u.officer=makePerson('#173b78','#b87952','#e5e7eb',null,'male');
+        var pg=new THREE.Group();addBox(pg,mat('#252525'),0.15,0.12,0.52,0,0,0);pg.position.set(0.34,1.25,0.2);u.officer.body.add(pg);
+        u.officer.g.position.set(u.g.position.x+2.2,0,u.g.position.z);scene.add(u.officer.g);shade(u.officer.g);u.officerCd=0.7;u.dismounted=true;
+      }
+      if(u.dismounted){
+        var ox=u.officer.g.position.x,oz=u.officer.g.position.z,od=Math.hypot(tx-ox,tz-oz),step=Math.min(Math.max(0,od-8),5.2*dt);
+        if(od>8){u.officer.g.position.x+=(tx-ox)/(od||1)*step;u.officer.g.position.z+=(tz-oz)/(od||1)*step;}
+        u.officer.g.rotation.y=Math.atan2(tx-u.officer.g.position.x,tz-u.officer.g.position.z);
+        u.officerCd-=dt;
+        if(od<27&&u.officerCd<=0){u.officerCd=1.25;combatTracer(u.officer.g.position.x,u.officer.g.position.z,tx,tz,0x60a5fa);hurt(5,Math.sin(u.officer.g.rotation.y),Math.cos(u.officer.g.rotation.y),3);}
+      }
+    } else if (u.dismounted && (G.mounted || dist>=42 || wantedLevel===0)) {
+      scene.remove(u.officer.g);u.officer=null;u.dismounted=false;
+    }
+    if(!u.dismounted){
+      if (!u.path || u.repath <= 0) { u.repath = 0.5; routeUnitTo(u, tx, tz); }
+      policeDrive(u, dt, chaseSpeed);
+    }
     if (G.started && wantedLevel > 0 && dist < 9) {
       beginPoliceEscort(u);
       return;
@@ -1973,7 +1971,7 @@ function updatePolice(dt) {
       wantedLevel = Math.max(0, wantedLevel - 1); wantedQuiet = 0;
       refreshWantedHud();
       if (wantedLevel === 0) {
-        policeUnits.forEach(function (pu) { scene.remove(pu.g); });
+        policeUnits.forEach(function (pu) { scene.remove(pu.g); if(pu.officer)scene.remove(pu.officer.g); });
         policeUnits = [];
         say('Você despistou a polícia!', 1.8);
       } else {
@@ -2013,9 +2011,9 @@ function started() { return G.started; }
 
 /* ---------- facções: objetivo inicial ---------- */
 var FACTIONS = [
-  {id:'TDB',name:'Tropa dos Brancos',x:bc(1),z:bc(1),color:0xe8e8e8,hex:'#e8e8e8'},
-  {id:'EFP',name:'Estilo Facção Pardal',x:bc(4),z:bc(7),color:0x29c46a,hex:'#29c46a'},
-  {id:'TDN',name:'Tropa dos Negos',x:bc(8),z:bc(3),color:0x202020,hex:'#202020'}
+  {id:'TDB',name:'Tropa dos Brancos',x:bc(4),z:bc(5),color:0xe8e8e8,hex:'#e8e8e8'},
+  {id:'EFP',name:'Estilo Facção Pardal',x:bc(5),z:bc(4),color:0x29c46a,hex:'#29c46a'},
+  {id:'TDN',name:'Tropa dos Negos',x:bc(6),z:bc(5),color:0x202020,hex:'#202020'}
 ];
 var playerFaction = savedFaction || '', factionObjects = [];
 function buildFactionMarkers(){
@@ -2084,7 +2082,7 @@ function drawMini() {
   q = pt(DELEGACIA.tx, DELEGACIA.tz);
   q[0] = clamp(q[0], 7, MS - 7); q[1] = clamp(q[1], 7, MS - 7);
   g.fillStyle = '#2589ff'; g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.arc(q[0], q[1], 4.5, 0, 7); g.fill(); g.stroke();
-  q = pt(-125,-38); if(q[0]>4&&q[0]<MS-4&&q[1]>4&&q[1]<MS-4){g.fillStyle='#f3c65b';g.beginPath();g.arc(q[0],q[1],5,0,7);g.fill();g.font='10px Arial';g.textAlign='center';g.fillText('🏖️',q[0],q[1]+3);}
+  /* Marcador da praia removido. */
   q = pt(266,38); if(q[0]>4&&q[0]<MS-4&&q[1]>4&&q[1]<MS-4){g.fillStyle='#d83cff';g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.arc(q[0],q[1],6,0,7);g.fill();g.stroke();g.font='10px Arial';g.textAlign='center';g.fillText('🏘️',q[0],q[1]-8);}
   if (!G.mounted) { q = pt(B.x, B.z); g.fillStyle = '#3df0ff'; g.beginPath(); g.arc(q[0], q[1], 4, 0, 7); g.fill(); }
   if (cur && cur.m.type === 'goto') {
@@ -2125,7 +2123,7 @@ function drawMini() {
   FACTIONS.forEach(function(f){pin(f.x,f.z,f.id,'⚑',f.hex);});
   var icons={'Padaria':'🥖','Mercado':'🛒','Pizzaria':'🍕','Oficina':'🛠️','Casa Luxo':'🏡','Shopping':'🛍️','Delegacia':'🚓','Hospital':'🏥','Escola':'🏫'};
   LM.forEach(function(l){pin(l.tx,l.tz,l.name,icons[l.name]||'📍',l.col);});
-  pin(-125,-38,'Praia','🏖️','#d8b56a');pin(266,38,'Favela de teste','🏘️','#b52bd6');pin(HOME.gx,HOME.gz,'Sua casa','🏠','#159fca');
+  /* Marcador da praia removido do mapa ampliado. */pin(266,38,'Favela de teste','🏘️','#b52bd6');pin(HOME.gx,HOME.gz,'Sua casa','🏠','#159fca');
   pin(G.mounted?B.x:P.x,G.mounted?B.z:P.z,'VOCÊ','🛵','#08bcd4');
  }
  function openMap(e){if(e){e.preventDefault();e.stopPropagation();}drawBig();wrap.style.display='flex';}
