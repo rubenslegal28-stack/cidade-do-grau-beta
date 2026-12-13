@@ -295,7 +295,7 @@ var waterTex=noiseTex('#147f98',['rgba(120,225,225,0.22)','rgba(0,35,75,0.22)','
 var waterBump=noiseTex('#808080',['#666666','#999999','#b0b0b0'],128,43);waterBump.repeat.set(5,9);
 var seaGeo=new THREE.PlaneGeometry(15,60,48,150);
 var seaMat=new THREE.MeshPhongMaterial({map:waterTex,bumpMap:waterBump,bumpScale:0.22,color:0x5ab8c5,specular:0xe7ffff,shininess:125,side:THREE.DoubleSide});
-var sea=new THREE.Mesh(seaGeo,seaMat);sea.rotation.x=-Math.PI/2;sea.position.set(-91.5,0.13,-38);sea.receiveShadow=false;scene.add(sea);
+var sea=new THREE.Mesh(seaGeo,seaMat);sea.rotation.x=-Math.PI/2;sea.position.set(-91.5,0.17,-38);sea.receiveShadow=false;scene.add(sea);
 var foamLines=[];
 for(var fo=0;fo<3;fo++){var fg=new THREE.Mesh(new THREE.PlaneGeometry(0.42,58),new THREE.MeshBasicMaterial({color:0xf3ffff,transparent:true,opacity:0.5,side:THREE.DoubleSide}));fg.rotation.x=-Math.PI/2;fg.position.set(-99.5+fo*0.9,0.19,-38);scene.add(fg);foamLines.push(fg);}
 function makeBeachPalm(x,z,scale){
@@ -306,7 +306,7 @@ function makeBeachPalm(x,z,scale){
 makeBeachPalm(-139,-58,0.9);makeBeachPalm(-139,-17,0.82);makeBeachPalm(-119,-61,0.7);
 var beachUmbrella=new THREE.Group(),beachPole=new THREE.Mesh(new THREE.CylinderGeometry(0.045,0.045,2.1,8),mat('#f5f5f4'));beachPole.position.y=1.05;beachUmbrella.add(beachPole);
 var beachCanopy=new THREE.Mesh(new THREE.ConeGeometry(1.8,0.58,12),mat('#facc15'));beachCanopy.position.y=2.05;beachUmbrella.add(beachCanopy);beachUmbrella.position.set(-119,0,-29);scene.add(beachUmbrella);
-function updateBeach(dt){var t=performance.now()*0.001,pos=sea.geometry.attributes.position;for(var i=0;i<pos.count;i++){var x=pos.getX(i),y=pos.getY(i);pos.setZ(i,Math.sin(y*0.28+t*1.45+x*0.11)*0.17+Math.sin(y*0.53-t*1.75)*0.075+Math.sin((x+y)*0.22+t*0.8)*0.035);}pos.needsUpdate=true;sea.geometry.computeVertexNormals();for(var j=0;j<foamLines.length;j++){foamLines[j].position.z=-38+Math.sin(t*1.2+j*1.7)*0.8;foamLines[j].material.opacity=0.28+0.25*(0.5+0.5*Math.sin(t*2.3+j));}}
+function updateBeach(dt){var t=performance.now()*0.001,pos=sea.geometry.attributes.position;for(var i=0;i<pos.count;i++){var x=pos.getX(i),y=pos.getY(i);pos.setZ(i,Math.sin(y*0.28+t*1.45+x*0.11)*0.065+Math.sin(y*0.53-t*1.75)*0.03+Math.sin((x+y)*0.22+t*0.8)*0.015);}pos.needsUpdate=true;sea.geometry.computeVertexNormals();for(var j=0;j<foamLines.length;j++){foamLines[j].position.z=-38+Math.sin(t*1.2+j*1.7)*0.8;foamLines[j].material.opacity=0.28+0.25*(0.5+0.5*Math.sin(t*2.3+j));}}
 (function () {
   var mm = new THREE.MeshLambertMaterial({ color: 0xcdb892 });
   for (var i = 0; i < 16; i++) {
