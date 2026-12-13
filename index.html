@@ -973,7 +973,7 @@ function pushOut(p, r) {
 /* ---------- personagem ---------- */
 function makePerson(shirt, skin, stripe, helmetCol, gender) {
   gender = gender || 'male';
-  var g = new THREE.Group(), body = new THREE.Group(); g.add(body);
+  var g = new THREE.Group(), body = new THREE.Group(); g.userData.isCharacter = true; g.add(body);
   var bare = new THREE.Group(); bare.position.y = 1.6; body.add(bare);
   bare.add(new THREE.Mesh(new THREE.SphereGeometry(0.3, 16, 12), mat(skin)));
   addBox(bare, mat('#2a1d18'), 0.62, 0.14, 0.62, 0, 0.2, -0.02);
@@ -1067,7 +1067,7 @@ function findBike(id) { for (var i = 0; i < BIKES.length; i++) if (BIKES[i].id =
 var tireG = new THREE.CylinderGeometry(0.36, 0.36, 0.16, 16), rimG = new THREE.CylinderGeometry(0.22, 0.22, 0.18, 12), exG = new THREE.CylinderGeometry(0.06, 0.06, 0.9, 8);
 
 function buildBike(s) {
-  var root = new THREE.Group(), pivot = new THREE.Group(), inner = new THREE.Group(), wheels = [];
+  var root = new THREE.Group(), pivot = new THREE.Group(), inner = new THREE.Group(), wheels = []; root.userData.isCharacter = true;
   pivot.position.set(0, 0.36, -0.72); inner.position.set(0, -0.36, 0.72);
   pivot.add(inner); root.add(pivot);
   var col = mat(s.color), acc = mat(s.accent), dark = mat('#17101f'), grey = mat('#8d86a0'), st = s.style;
@@ -2073,7 +2073,7 @@ buildFactionMarkers();
 var cur={m:{type:'faction',text:'PRIMEIRA MISSÃO: procure uma facção e entre para TDB, EFP ou TDN.'}};
 var beacon=new THREE.Group();beacon.visible=false;scene.add(beacon);
 function startMission(){cur={m:{type:'faction',text:playerFaction?'Facção: '+playerFaction:'PRIMEIRA MISSÃO: procure uma facção e entre para TDB, EFP ou TDN.'}};beacon.visible=false;}
-function nearestFaction(){if(playerFaction)return null;var x=G.mounted?B.x:P.x,z=G.mounted?B.z:P.z,best=null,dist=1e9;FACTIONS.forEach(function(f){var d=Math.hypot(x-f.x,z-f.z);if(d<dist){dist=d;best=f;}});return dist<7?best:null;}
+function nearestFaction(){if(playerFaction)return null;var x=G.mounted?B.x:P.x,z=G.mounted?B.z:P.z,best=null,dist=1e9;FACTIONS.forEach(function(f){var d=Math.hypot(x-(f.x+32),z-f.z);if(d<dist){dist=d;best=f;}});return dist<9?best:null;}
 function joinFaction(f){if(!f||playerFaction)return;playerFaction=f.id;G.done++;save();$('mission').textContent='VOCÊ ENTROU PARA '+f.id+' — '+f.name+'!';say('BEM-VINDO À '+f.id+'!',3);lastMis='';startMission();}
 function tryJoinFaction(){if(!G.started||G.mounted||G.panel||arrest.active||playerFaction)return;joinFaction(nearestFaction());}
 var lastMis='';
@@ -2516,6 +2516,18 @@ function syncBike(dt) {
 }
 
 /* ---------- câmera, dia e noite ---------- */
+var cameraBlockRay = new THREE.Raycaster();
+function isCharacterObject(obj) {
+  for (var p = obj; p; p = p.parent) if (p.userData && p.userData.isCharacter) return true;
+  return false;
+}
+function firstWorldBlock(origin, direction, maxDistance) {
+  cameraBlockRay.set(origin, direction);
+  cameraBlockRay.near = 0.18; cameraBlockRay.far = maxDistance;
+  var hits = cameraBlockRay.intersectObjects(scene.children, true);
+  for (var i = 0; i < hits.length; i++) if (!isCharacterObject(hits[i].object)) return hits[i];
+  return null;
+}
 function updateCamera(dt) {
   var tx = G.mounted ? B.x : P.x, tz = G.mounted ? B.z : P.z, ty = G.mounted ? 1.3 : 1.2 + P.y;
   if (arrest.active && arrest.unit) {
@@ -2530,12 +2542,17 @@ function updateCamera(dt) {
   var cx = firstPerson ? tx+Math.sin(CAM.yaw)*0.18 : tx-Math.sin(CAM.yaw)*back;
   var cy = firstPerson ? ty+0.38 : ty+up;
   var cz = firstPerson ? tz-Math.cos(CAM.yaw)*0.18 : tz-Math.cos(CAM.yaw)*back;
-  if (!firstPerson && !G.mounted && tx > 11.4 && tx < 26.6 && tz > 14.4 && tz < 25.6) {
-    var dx = cx - tx, dy = cy - ty, dz = cz - tz, k = 1;
-    if (dx > 0.001) k = Math.min(k, (26.4 - tx) / dx); else if (dx < -0.001) k = Math.min(k, (11.6 - tx) / dx);
-    if (dz > 0.001) k = Math.min(k, (25.4 - tz) / dz); else if (dz < -0.001) k = Math.min(k, (14.6 - tz) / dz);
-    if (dy > 0.001) k = Math.min(k, (3.7 - ty) / dy);
-    k = Math.max(0.14, k); cx = tx + dx * k; cy = ty + dy * k; cz = tz + dz * k;
+  var target = new THREE.Vector3(tx, ty + 0.48, tz);
+  var desired = new THREE.Vector3(cx, cy, cz);
+  var ray = desired.clone().sub(target), rayLength = ray.length();
+  if (rayLength > 0.2) {
+    ray.normalize();
+    var block = firstWorldBlock(target, ray, rayLength);
+    if (block && block.distance < rayLength - 0.12) {
+      var safeDistance = Math.max(0.12, block.distance - 0.22);
+      desired.copy(target).addScaledVector(ray, safeDistance);
+      cx = desired.x; cy = desired.y; cz = desired.z;
+    }
   }
   camera.position.set(cx, cy, cz);
   camera.lookAt(firstPerson?tx+Math.sin(CAM.yaw)*12:tx, firstPerson?ty+0.30:ty+0.5, firstPerson?tz-Math.cos(CAM.yaw)*12:tz);
@@ -2543,7 +2560,7 @@ function updateCamera(dt) {
   if (Math.abs(camera.fov - fov) > 0.05) { camera.fov = fov; camera.updateProjectionMatrix(); }
 }
 function updateSky(dt) {
-  G.hour = (G.hour + dt * 24 / 720) % 24;
+  G.hour = (G.hour + dt * 24 / 480) % 24;
   var sc = skyAt(G.hour), lum = lumAt(G.hour);
   scene.background.copy(sc); scene.fog.color.copy(sc);
   hemi.intensity = 0.32 + 0.68 * lum + houseAmb; sunLight.intensity = 0.06 + 0.8 * lum;
@@ -3187,7 +3204,7 @@ function makeCombatant(team,x,z){
 }
 var combatNightActive=false;
 function buildFactionCombat(){
- FACTIONS.forEach(function(f){for(var i=0;i<3;i++){var a=i*2.094,rad=5+i*1.2;var c=makeCombatant(f.id,f.x+Math.cos(a)*rad,f.z+Math.sin(a)*rad);c.m.g.visible=false;factionCombatants.push(c);}});
+ FACTIONS.forEach(function(f){for(var i=0;i<3;i++){var a=i*2.094,rad=5+i*1.2;var c=makeCombatant(f.id,f.x+32+Math.cos(a)*rad,f.z+Math.sin(a)*rad);c.m.g.visible=false;factionCombatants.push(c);}});
  for(var j=0;j<4;j++){var a=j*1.5708,c=makeCombatant('POLÍCIA',DELEGACIA.tx+Math.cos(a)*7,DELEGACIA.tz+Math.sin(a)*7);c.m.g.visible=false;factionCombatants.push(c);}
 }
 buildFactionCombat();
@@ -3208,7 +3225,7 @@ function updateFactionCombat(dt){
   if(c.hp<=0){c.respawn-=dt;if(c.respawn<=0){c.hp=100;c.m.g.visible=true;}return;}
   c.cd-=dt;if(c.cd>0)return;var target=null,best=55;
   alive.forEach(function(t){if(t===c||c.team===t.team)return;var d=Math.hypot(c.x-t.x,c.z-t.z);if(d<best){best=d;target=t;}});
-  if(target){var dx=target.x-c.x,dz=target.z-c.z,dist=Math.hypot(dx,dz);c.m.g.rotation.y=Math.atan2(dx,dz);if(dist>34){var step=Math.min(dist-34,5.5*dt);c.x+=dx/dist*step;c.z+=dz/dist*step;c.m.g.position.set(c.x,0,c.z);animatePerson(c.m,5.5,dt,false);c.cd=0.08;}else{c.cd=rnd(1.0,2.1);combatTracer(c.x,c.z,target.x,target.z,c.team==='POLÍCIA'?0x60a5fa:0xffc857);combatHit(target,8+Math.floor(Math.random()*10));}}
+  if(target){var dx=target.x-c.x,dz=target.z-c.z,dist=Math.hypot(dx,dz);c.m.g.rotation.y=Math.atan2(dx,dz);if(dist>34){var step=Math.min(dist-34,5.5*dt),oldX=c.x,oldZ=c.z;c.x+=dx/dist*step;pushOut(c,0.58);var movedX=c.x-oldX;c.z+=dz/dist*step;pushOut(c,0.58);if(Math.hypot(c.x-oldX,c.z-oldZ)<0.01){c.x=oldX;c.z=oldZ;c.cd=0.35;}else c.cd=0.08;c.m.g.position.set(c.x,0,c.z);animatePerson(c.m,5.5,dt,false);}else{var muzzle=new THREE.Vector3(c.x,1.45,c.z),aim=new THREE.Vector3(target.x,1.35,target.z),vec=aim.clone().sub(muzzle),len=vec.length(),block=firstWorldBlock(muzzle,vec.normalize(),Math.max(0.1,len-0.65));if(!block||block.distance>=len-0.65){c.cd=rnd(1.0,2.1);combatTracer(c.x,c.z,target.x,target.z,c.team==='POLÍCIA'?0x60a5fa:0xffc857);combatHit(target,8+Math.floor(Math.random()*10));}else{c.cd=0.25;}}}
  });
 }
 function firePlayerWeapon(){
@@ -3224,12 +3241,12 @@ function firePlayerWeapon(){
    var point=new THREE.Vector3(c.x,1.35,c.z),to=point.clone().sub(shotStart),along=to.dot(rayDir);
    if(along<=0||along>gun.range)return;
    var miss=to.sub(rayDir.clone().multiplyScalar(along)).length();
-   if(miss<0.78&&along<best){best=along;target=c;}
+   if(miss<0.78&&along<best){var wall=firstWorldBlock(shotStart,rayDir.clone(),along-0.35);if(!wall||wall.distance>=along-0.35){best=along;target=c;}}
   });
   shotEnd=target?new THREE.Vector3(target.x,1.35,target.z):shotStart.clone().add(rayDir.multiplyScalar(gun.range));
  }else{
   var best=gun.range;
-  factionCombatants.forEach(function(c){if(c.hp<=0||c.team===playerFaction)return;var vx=c.x-px,vz=c.z-pz,d=Math.hypot(vx,vz),dot=(vx*dx+vz*dz)/(d||1);if(d<best&&dot>0.82){best=d;target=c;}});
+  factionCombatants.forEach(function(c){if(c.hp<=0||c.team===playerFaction)return;var vx=c.x-px,vz=c.z-pz,d=Math.hypot(vx,vz),dot=(vx*dx+vz*dz)/(d||1);if(d<best&&dot>0.82){var from=new THREE.Vector3(px,1.35,pz),dir=new THREE.Vector3(vx,0,vz).normalize(),wall=firstWorldBlock(from,dir,d-0.65);if(!wall||wall.distance>=d-0.65){best=d;target=c;}}});
   shotStart=new THREE.Vector3(px,1.35,pz);
   shotEnd=target?new THREE.Vector3(target.x,1.35,target.z):new THREE.Vector3(px+dx*gun.range,1.35,pz+dz*gun.range);
  }
