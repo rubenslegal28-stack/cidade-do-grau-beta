@@ -1084,13 +1084,27 @@ function resetPose(pp) {
 }
 
 var pl = makePerson('#22222c', '#f1c9a0', '#e32a2a', '#ee2a2a');
-/* Modelo principal: formas anatômicas arredondadas, mantendo as cores e roupas originais. */
+/* Corpo principal em proporções cartoon 3D: cabeça maior, tronco robusto,
+   braços e pernas mais cheios. Materiais e roupas originais são preservados. */
 (function upgradeMainCharacter(model) {
-  model.g.traverse(function (part) {
-    if (!part.isMesh || part.geometry !== cBox) return;
-    var w=part.scale.x,h=part.scale.y,d=part.scale.z;
-    if (h>0.25 && h>w*1.4 && h>d*1.25) {
-      part.geometry = new THREE.SphereGeometry(0.5,24,18);
+  model.body.children.forEach(function (part) {
+    if (part.isGroup && part.position.y > 1.45) {
+      part.scale.set(1.22, 1.22, 1.18);
+      return;
+    }
+    if (part.isMesh && part.position.y >= 0.85 && part.position.y <= 1.25) {
+      part.scale.x *= 1.2;
+      part.scale.y *= 0.98;
+      part.geometry = new THREE.SphereGeometry(0.5, 24, 18);
+      return;
+    }
+    if (part.isGroup && part.position.y > 0.5 && part.position.y < 0.8) {
+      part.scale.set(1.28, 0.9, 1.18);
+      part.position.y = 0.62;
+      return;
+    }
+    if (part.isGroup && part.position.y > 1.1 && part.position.y < 1.45) {
+      part.scale.set(1.35, 0.96, 1.25);
     }
   });
 })(pl);
