@@ -517,7 +517,7 @@ function buildHome(M, r) {
   /* Paredes separadas: a fachada tem uma abertura real para atravessar a porta. */
   M.box(11.6,2.35,20,0.4,2.35,6.2,wall,true); M.box(26.4,2.35,20,0.4,2.35,6.2,wall,true);
   M.box(19,2.35,26,7.2,2.35,0.4,wall,true);
-  M.box(15.025,2.35,16.7,6.05,2.35,0.4,wall,true); M.box(22.975,2.35,16.7,6.05,2.35,0.4,wall,true);
+  M.box(15.025,2.35,16.7,3.075,2.35,0.4,wall,true); M.box(22.975,2.35,16.7,3.075,2.35,0.4,wall,true);
   M.box(19,4.35,16.7,0.9,0.35,0.4,wall,true);
   M.box(19, 4.78, 20, 7.45, 0.18, 6.45, roofCol, true);
   M.box(19, 2.2, 16.86, 7.25, 0.24, 0.12, patch, true);
@@ -582,9 +582,9 @@ function buildCoreBlock(bi, bj) {
         M.box(lcx-shx+0.2,2.8,lcz,0.2,2.8,shz,side,true);
         M.box(lcx+shx-0.2,2.8,lcz,0.2,2.8,shz,side,true);
         M.box(lcx,2.8,lcz+shz-0.2,shx,2.8,0.2,side,true);
-        M.box(lcx-3.15,2.8,front,5.05,2.8,0.2,side,true);
-        M.box(lcx+4.15,2.8,front,4.05,2.8,0.2,side,true);
-        M.box(lcx+1.0,5.15,front,1.0,0.45,0.2,side,true);
+        M.box(lcx-4.65,2.8,front,3.55,2.8,0.2,side,true);
+        M.box(lcx+4.65,2.8,front,3.55,2.8,0.2,side,true);
+        M.box(lcx,5.15,front,1.1,0.45,0.2,side,true);
         M.box(lcx,5.7,lcz,shx+0.25,0.18,shz+0.25,C('#51483f'),true);
         /* Balcão e vendedor humano 3D. */
         M.box(lcx,0.75,lcz+1.8,4.4,0.65,0.55,C('#5a3928'),false);
