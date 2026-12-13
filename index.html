@@ -3218,6 +3218,20 @@ function combatTracer(x1,z1,x2,z2,color){
  var geo=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(x1,1.45,z1),new THREE.Vector3(x2,1.35,z2)]),line=new THREE.Line(geo,new THREE.LineBasicMaterial({color:color||0xffd166,transparent:true,opacity:0.9}));
  scene.add(line);setTimeout(function(){scene.remove(line);geo.dispose();line.material.dispose();},110);
 }
+function combatShotBlocked(x1,z1,x2,z2){
+ var dx=x2-x1,dz=z2-z1;
+ for(var i=0;i<boxes.length;i++){
+  var b=boxes[i],t0=0,t1=1;
+  var axes=[[x1,dx,b.minX,b.maxX],[z1,dz,b.minZ,b.maxZ]],blocked=true;
+  for(var k=0;k<2;k++){
+   var a=axes[k][0],v=axes[k][1],mn=axes[k][2],mx=axes[k][3];
+   if(Math.abs(v)<1e-8){if(a<mn||a>mx){blocked=false;break;}}
+   else{var p=(mn-a)/v,q=(mx-a)/v;if(p>q){var sw=p;p=q;q=sw;}t0=Math.max(t0,p);t1=Math.min(t1,q);if(t0>t1){blocked=false;break;}}
+  }
+  if(blocked&&t1>0.025&&t0<0.985)return true;
+ }
+ return false;
+}
 function combatHit(c,damage,byPlayer){var wasAlive=c.hp>0;c.hp=Math.max(0,c.hp-damage);if(c.hp===0&&wasAlive){c.m.g.visible=false;c.respawn=24;say(c.team==='POLÍCIA'?'POLICIAL FORA DE COMBATE':'INTEGRANTE FORA DE COMBATE',1.1);if(c.team==='POLÍCIA'&&byPlayer){addWanted(2);var activePolice=factionCombatants.filter(function(u){return u.team==='POLÍCIA'&&u.hp>0;}).length;var reinforcements=Math.min(2,Math.max(0,18-activePolice));for(var ri=0;ri<reinforcements;ri++){var ang=Math.random()*Math.PI*2,rad=7+Math.random()*4;var backup=makeCombatant('POLÍCIA',c.x+Math.cos(ang)*rad,c.z+Math.sin(ang)*rad);backup.m.g.visible=combatNightActive;factionCombatants.push(backup);}say('VOCÊ ABATEU UM POLICIAL! REFORÇOS ESTÃO CHEGANDO!',3.2);}}}
 function updateFactionCombat(dt){
  var night=G.started&&lumAt(G.hour)<0.3;
@@ -3231,7 +3245,7 @@ function updateFactionCombat(dt){
   if(c.hp<=0){c.respawn-=dt;if(c.respawn<=0){c.hp=100;c.m.g.visible=true;}return;}
   c.cd-=dt;if(c.cd>0)return;var target=null,best=Infinity;
   alive.forEach(function(t){if(t===c||c.team===t.team)return;var d=Math.hypot(c.x-t.x,c.z-t.z);if(d<best){best=d;target=t;}});
-  if(target){var dx=target.x-c.x,dz=target.z-c.z,dist=Math.hypot(dx,dz);c.m.g.rotation.y=Math.atan2(dx,dz);if(dist>34){var step=Math.min(dist-34,5.5*dt),oldX=c.x,oldZ=c.z;c.x+=dx/dist*step;pushOut(c,0.58);var movedX=c.x-oldX;c.z+=dz/dist*step;pushOut(c,0.58);if(Math.hypot(c.x-oldX,c.z-oldZ)<0.01){c.x=oldX;c.z=oldZ;c.cd=0.35;}else c.cd=0.08;c.m.g.position.set(c.x,0,c.z);animatePerson(c.m,5.5,dt,false);}else{c.cd=rnd(1.0,2.1);combatTracer(c.x,c.z,target.x,target.z,c.team==='POLÍCIA'?0x60a5fa:0xffc857);playGunshotSound(c.x,c.z,'normal');combatHit(target,8+Math.floor(Math.random()*10));}}
+  if(target){var dx=target.x-c.x,dz=target.z-c.z,dist=Math.hypot(dx,dz);c.m.g.rotation.y=Math.atan2(dx,dz);if(dist>34){var step=Math.min(dist-34,5.5*dt),oldX=c.x,oldZ=c.z;c.x+=dx/dist*step;pushOut(c,0.58);var movedX=c.x-oldX;c.z+=dz/dist*step;pushOut(c,0.58);if(Math.hypot(c.x-oldX,c.z-oldZ)<0.01){c.x=oldX;c.z=oldZ;c.cd=0.35;}else c.cd=0.08;c.m.g.position.set(c.x,0,c.z);animatePerson(c.m,5.5,dt,false);}else if(combatShotBlocked(c.x,c.z,target.x,target.z)){c.cd=0.28;}else{c.cd=rnd(1.0,2.1);combatTracer(c.x,c.z,target.x,target.z,c.team==='POLÍCIA'?0x60a5fa:0xffc857);playGunshotSound(c.x,c.z,'normal');combatHit(target,8+Math.floor(Math.random()*10));}}
  });
 }
 function firePlayerWeapon(){
@@ -3244,22 +3258,26 @@ function firePlayerWeapon(){
   shotStart=camera.position.clone();var best=gun.range;
   factionCombatants.forEach(function(c){
    if(c.hp<=0||!c.m.g.visible||c.team===playerFaction)return;
-   var point=new THREE.Vector3(c.x,1.35,c.z),to=point.clone().sub(shotStart),along=to.dot(rayDir);
+   var point=new THREE.Vector3(c.x,1.05,c.z),to=point.clone().sub(shotStart),along=to.dot(rayDir);
    if(along<=0||along>gun.range)return;
    var miss=to.sub(rayDir.clone().multiplyScalar(along)).length();
-   if(miss<0.78&&along<best){best=along;target=c;}
+   if(miss<1.15&&along<best&&!combatShotBlocked(shotStart.x,shotStart.z,c.x,c.z)){best=along;target=c;}
   });
-  shotEnd=target?new THREE.Vector3(target.x,1.35,target.z):shotStart.clone().add(rayDir.multiplyScalar(gun.range));
+  shotEnd=target?new THREE.Vector3(target.x,1.05,target.z):shotStart.clone().add(rayDir.multiplyScalar(gun.range));
  }else{
   var best=gun.range;
-  factionCombatants.forEach(function(c){if(c.hp<=0||c.team===playerFaction)return;var vx=c.x-px,vz=c.z-pz,d=Math.hypot(vx,vz),dot=(vx*dx+vz*dz)/(d||1);if(d<best&&dot>0.82){best=d;target=c;}});
+  factionCombatants.forEach(function(c){
+   if(c.hp<=0||!c.m.g.visible||c.team===playerFaction)return;
+   var vx=c.x-px,vz=c.z-pz,d=Math.hypot(vx,vz),dot=(vx*dx+vz*dz)/(d||1);
+   if(d<best&&dot>0.62&&!combatShotBlocked(px,pz,c.x,c.z)){best=d;target=c;}
+  });
   shotStart=new THREE.Vector3(px,1.35,pz);
-  shotEnd=target?new THREE.Vector3(target.x,1.35,target.z):new THREE.Vector3(px+dx*gun.range,1.35,pz+dz*gun.range);
+  shotEnd=target?new THREE.Vector3(target.x,1.05,target.z):new THREE.Vector3(px+dx*gun.range,1.35,pz+dz*gun.range);
  }
  playGunshotSound(px,pz,G.weapon==='shotgun'||G.weapon==='sniper'?'heavy':(G.weapon==='mp5'||G.weapon==='uzi'?'rapid':'normal'));
  combatTracer(shotStart.x,shotStart.z,shotEnd.x,shotEnd.z,0xffe08a);
- if(target){combatHit(target,gun.damage,true);say(gun.name+' • alvo atingido',0.8);}
- else say('Disparo!',0.55);
+ if(target){combatHit(target,gun.damage,true);say(target.team==='POLÍCIA'?'POLICIAL ATINGIDO! -'+gun.damage+' HP':gun.name+' • alvo atingido',0.8);}
+ else say('Disparo bloqueado pela parede ou sem alvo na mira.',0.75);
  addWanted(1);
 }
 shootButton.addEventListener('pointerdown',function(e){e.preventDefault();e.stopPropagation();firePlayerWeapon();});
