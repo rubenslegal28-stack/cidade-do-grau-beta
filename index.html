@@ -812,7 +812,8 @@ function addLabel(lm, x, y, z) {
   var sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), fog: false }));
   sp.scale.set(8, 2, 1); sp.position.set(x, y, z); scene.add(sp);
 }
-var roadHoles = [], roadBumpT = 0, roadHoleCooldown = 0;\nfunction buildAsphalt() {
+var roadHoles = [], roadBumpT = 0, roadHoleCooldown = 0;
+function buildAsphalt() {
   var p = [], n = [], uv = [], ix = [], v = 0, k, j;
   function rect(x0, x1, z0, z1) {
     p.push(x0, 0.02, z1, x1, 0.02, z1, x1, 0.02, z0, x0, 0.02, z0);
@@ -836,8 +837,8 @@ var roadHoles = [], roadBumpT = 0, roadHoleCooldown = 0;\nfunction buildAsphalt(
   var holeMat = new THREE.MeshLambertMaterial({ color: 0x242329, roughness: 1 });
   var edgeMat = new THREE.MeshLambertMaterial({ color: 0x77716a, roughness: 1 });
   for (k = 0; k < NR; k++) {
-    for (j = 0; j < 13; j++) {
-      var along = -HALF + 22 + j * 59 + ((k * 17 + j * 23) % 19);
+    for (j = 0; j < 7; j++) {
+      var along = -HALF + 22 + j * 110 + ((k * 17 + j * 23) % 19);
       var side = ((k * 7 + j * 11) % 11 - 5) * 1.05;
       var hx = rc(k) + side, hz = along;
       if (Math.abs(side) > 6.6) continue;
@@ -850,8 +851,8 @@ var roadHoles = [], roadBumpT = 0, roadHoleCooldown = 0;\nfunction buildAsphalt(
     }
   }
   for (k = 0; k < NR; k++) {
-    for (j = 0; j < 13; j++) {
-      var alongZ = -HALF + 39 + j * 59 + ((k * 19 + j * 13) % 17);
+    for (j = 0; j < 7; j++) {
+      var alongZ = -HALF + 39 + j * 110 + ((k * 19 + j * 13) % 17);
       var sideX = ((k * 5 + j * 9) % 11 - 5) * 1.05;
       if (Math.abs(sideX) > 6.6) continue;
       var px = alongZ, pz = rc(k) + sideX;
