@@ -724,29 +724,11 @@ function lakeBlock(M, r, bi, bj) {
   }
   edgeProps(M, r, cx, cz);
 }
-function favelaBlock(M, r, bi, bj) {
-  var cx=bc(bi),cz=bc(bj), colors=['#c96b45','#e6b84e','#4d91b9','#d77b9c','#7aa66b','#d8d0b8','#b75b43','#8b78b5'],i,j,x,z,w,d,h,base;
-  /* quatro casas compactas por quarteirão para manter o carregamento leve */
-  for(i=0;i<2;i++) for(j=0;j<2;j++) {
-    x=cx-11+i*22+rnd(-1,1); z=cz-11+j*22+rnd(-1,1);
-    base=(i+j)*1.15; w=8+r()*1.2; d=8+r()*1.2; h=4+r()*1.2;
-    M.box(x,base+h/2,z,w,h,d,C(pick(colors)),true);
-    M.box(x,base+h+0.12,z,w+0.18,0.24,d+0.18,C('#77736e'),true);
-    M.box(x-w*0.18,base+0.9,z-d/2-0.04,0.85,1.8,0.08,C('#49352d'),true);
-    M.box(x+w*0.2,base+2.2,z-d/2-0.05,1.15,0.85,0.08,C('#9dd7e8'),true);
-    boxes.push({minX:x-w/2-0.35,maxX:x+w/2+0.35,minZ:z-d/2-0.35,maxZ:z+d/2+0.35});
-  }
-  /* postes e escadaria de acesso */
-  for(i=-1;i<=1;i+=2) { x=cx+i*25; z=cz-25; M.box(x,5, z,0.16,5,0.16,C('#51483d'),true); M.box(x+0.6,7.5,z,1.4,0.1,0.1,C('#292b30'),true); }
-  for(i=0;i<5;i++) M.box(cx+24,0.16+i*0.32,cz-15+i*5,2.8,0.32,4.8,C('#aaa49a'),true);
-}
 function buildBlock(bi, bj) {
   var kind = KIND[bi][bj], ci = Math.floor(bi / 2) * 5 + Math.floor(bj / 2);
   WM = WMc[ci] || (WMc[ci] = new Mesher()); WLM = WLMc[ci] || (WLMc[ci] = new Mesher());
-  if (kind === 'park') { buildCoreBlock(bi, bj); return; }
+  if (kind === 'centro' || kind === 'park') { buildCoreBlock(bi, bj); return; }
   var M = new Mesher(), cx = bc(bi), cz = bc(bj), r = rng(5000 + bi * 53 + bj * 29);
-  M.box(cx,0.04,cz,30,0.04,30,C('#a99b83'),true);
-  favelaBlock(M,r,bi,bj); M.mesh(); return;
   M.box(cx, 0.04, cz, 30, 0.04, 30, C(SLABC[kind]), true);
   if (kind === 'subur_q') quadLots(M, r, bi, bj, { tower: 0, wLo: 6.5, wVar: 3, hLo: 4.2, hVar: 1.4, tLo: 10, tVar: 6, pal: housePal });
   else if (kind === 'subur_a') alleyBlock(M, r, bi, bj);
