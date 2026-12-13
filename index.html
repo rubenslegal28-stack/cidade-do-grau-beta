@@ -563,7 +563,7 @@ function buildHome(M, r) {
   var doorRows = 10, doorSlatH = 3.2 / doorRows;
   for (i = 0; i < doorRows; i++) {
     var slat = new THREE.Mesh(new THREE.BoxGeometry(8, doorSlatH - 0.012, 0.25), doorMat);
-    slat.position.set(32, 1.6 + (i + 0.5) * doorSlatH, 14);
+    slat.position.set(32, (i + 0.5) * doorSlatH, 14);
     slat.castShadow = true; slat.receiveShadow = true;
     scene.add(slat); garageDoorSlats.push(slat);
   }
@@ -2588,18 +2588,19 @@ function updateDoor(dt) {
   var px = G.mounted ? B.x : P.x, pz = G.mounted ? B.z : P.z;
   // Portão seccional: as lâminas dobram para dentro e ficam horizontais sob o teto.
   if (garageDoorSlats.length) {
-    var garageOpen = Math.hypot(px - 32, pz - 14.2) < 4.2;
+    var garageOpen = Math.hypot(px - 32, pz - 14.2) < 6.5;
     doorK += ((garageOpen ? 0 : 1) - doorK) * Math.min(1, dt * 4.5);
     var openT = 1 - doorK, eased = openT * openT * (3 - 2 * openT);
     for (var di = 0; di < garageDoorSlats.length; di++) {
-      var slat = garageDoorSlats[di], rowY = 1.6 + (di + 0.5) * 0.32;
-      var rowZ = 14.18 + (di + 0.5) * 0.32;
+      var slat = garageDoorSlats[di], rowY = (di + 0.5) * 0.32;
+      // A lâmina de baixo recolhe mais para dentro; a de cima fica junto à entrada do teto.
+      var rowZ = 14.18 + (garageDoorSlats.length - di - 0.5) * 0.32;
       slat.position.y = rowY + (3.36 - rowY) * eased;
       slat.position.z = 14 + (rowZ - 14) * eased;
       slat.rotation.x = eased * Math.PI / 2;
     }
-    // A colisão só some quando a parte inferior já recolheu e a moto tem espaço.
-    doorBox.minX = doorK < 0.2 ? 1e6 : 28;
+    // Só libera a passagem quando o portão já está praticamente recolhido no teto.
+    doorBox.minX = doorK < 0.12 ? 1e6 : 28;
     doorBox.maxX = doorBox.minX + 8;
     doorBox.minZ = 13.8; doorBox.maxZ = 14.2;
   }
