@@ -1968,6 +1968,12 @@ function routeUnitTo(u, gx, gz) {
 }
 function policeCountFor(l) { return [0, 1, 2, 2, 3, 4][l] || 0; }
 function updatePolice(dt) {
+  /* À noite, a polícia participa apenas do tiroteio entre os combatentes; não persegue nem prende o jogador. */
+  if (G.started && lumAt(G.hour) < 0.3) {
+    policeUnits.forEach(function(pu){scene.remove(pu.g);if(pu.officer)scene.remove(pu.officer.g);});
+    policeUnits=[];
+    return;
+  }
   if (arrest.active) return;
   if (wantedLevel > 0) {
     while (policeUnits.length < policeCountFor(wantedLevel)) {
