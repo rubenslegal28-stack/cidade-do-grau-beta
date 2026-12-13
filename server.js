@@ -243,6 +243,29 @@ io.on('connection', (socket) => {
     console.log('+ ' + me.name + ' (' + online.size + ' online)');
   });
 
+  // Chat publico: mensagens curtas enviadas somente para jogadores conectados.
+  socket.on('chat:send', (value) => {
+    if (!me || typeof value !== 'string' || !okMisc()) return;
+    const text = value.replace(/[<>]/g, '').replace(/\\s+/g, ' ').trim().slice(0, 240);
+    if (!text) return;
+    io.emit('chat:message', { name: me.name, text, at: Date.now() });
+  });
+
+  // Desafios de corrida entre jogadores reais. O jogo recebe o convite e a resposta.
+  socket.on('race:challenge', (targetId) => {
+    if (!me || !okMisc()) return;
+    const target = [...online.values()].find((p) => p.id === Number(targetId));
+    if (!target || target === me) return;
+    target.socket.emit('race:invite', { id: me.id, name: me.name });
+  });
+  socket.on('race:reply', (m) => {
+    if (!me || !m || !okMisc()) return;
+    const target = [...online.values()].find((p) => p.id === Number(m.to));
+    if (!target || target === me) return;
+    target.socket.emit('race:reply', { id: me.id, name: me.name, accept: m.accept === true });
+    socket.emit('race:reply', { id: target.id, name: target.name, accept: m.accept === true });
+  });
+
   /* estado do jogador: [px,pz,ph,py, bx,bz,bh, speed, flags, theta, roll] */
   socket.on('st', (a) => {
     if (!me || !Array.isArray(a) || a.length < 11 || !okSt()) return;
