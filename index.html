@@ -212,7 +212,7 @@ function $(id) { return document.getElementById(id); }
 var stage = $('stage'), cv = $('gl'), mini = $('mini'), mctx = mini.getContext('2d');
 var swimBreath=100,breathHud=document.createElement('div'),breathFill=document.createElement('i');
 breathHud.style.cssText='position:absolute;z-index:30;top:78px;left:50%;transform:translateX(-50%);width:min(190px,48vw);padding:7px 10px;border-radius:12px;background:rgba(8,18,30,.82);border:1px solid rgba(255,255,255,.28);color:#fff;font:700 11px Arial,sans-serif;text-align:center;pointer-events:none;display:none;';
-breathHud.textContent='FÔLEGO';var breathTrack=document.createElement('div');breathTrack.style.cssText='height:9px;margin-top:5px;background:rgba(255,255,255,.22);border-radius:9px;overflow:hidden;';breathFill.style.cssText='display:block;width:100%;height:100%;background:#38bdf8;border-radius:9px;transition:width .12s linear,background .2s;';breathTrack.appendChild(breathFill);breathHud.appendChild(breathTrack);stage.appendChild(breathHud);
+breathHud.textContent='FÔLEGO';var breathWarning=document.createElement('div');breathWarning.textContent='FÔLEGO ACABOU! SAIA DA ÁGUA!';breathWarning.style.cssText='display:none;color:#ff5b5b;font-weight:900;font-size:12px;margin-top:4px;text-shadow:0 1px 3px #000;';breathHud.appendChild(breathWarning);var breathTrack=document.createElement('div');breathTrack.style.cssText='height:9px;margin-top:5px;background:rgba(255,255,255,.22);border-radius:9px;overflow:hidden;';breathFill.style.cssText='display:block;width:100%;height:100%;background:#38bdf8;border-radius:9px;transition:width .12s linear,background .2s;';breathTrack.appendChild(breathFill);breathHud.appendChild(breathTrack);stage.appendChild(breathHud);
 var elLoading = $('loading'), elStart = $('start'), elFail = $('fail');
 function fail() { elLoading.hidden = true; elFail.hidden = false; }
 if (typeof THREE === 'undefined') { fail(); return; }
@@ -2365,8 +2365,8 @@ function updateFoot(dt) {
   P.vy -= 22 * dt; P.y += P.vy * dt; if (P.y < 0) { P.y = 0; P.vy = 0; }
   pushOut(P, 0.55); P.x = clamp(P.x, -WL, WL); P.z = clamp(P.z, -WL, WL);
   var inBeachWater=updateBeachFootAudio(dt,moving);
-  if(inBeachWater){swimBreath=Math.max(0,swimBreath-dt*(moving?13:5));if(swimBreath<=0){G.hp=Math.max(0,G.hp-dt*9);if(G.hp<=0)faint();}animateSwim(pl,dt,moving);breathHud.style.display='block';breathFill.style.width=swimBreath+'%';breathFill.style.background=swimBreath<25?'#fb5757':'#38bdf8';}
-  else{swimBreath=Math.min(100,swimBreath+dt*22);breathHud.style.display='none';animatePerson(pl,P.speed,dt,P.y>0.05);}
+  if(inBeachWater){swimBreath=Math.max(0,swimBreath-dt*(moving?13:5));if(swimBreath<=0){breathWarning.style.display='block';G.hp=Math.max(0,G.hp-dt*9);if(G.hp<=0)faint();}else{breathWarning.style.display='none';}animateSwim(pl,dt,moving);breathHud.style.display='block';breathFill.style.width=swimBreath+'%';breathFill.style.background=swimBreath<25?'#fb5757':'#38bdf8';}
+  else{swimBreath=Math.min(100,swimBreath+dt*22);breathWarning.style.display='none';breathHud.style.display='none';animatePerson(pl,P.speed,dt,P.y>0.05);}
   pl.g.position.set(P.x,P.y+(inBeachWater?0.32:0),P.z);pl.g.rotation.x=inBeachWater?Math.PI/2:0;pl.g.rotation.y=P.h;
 }
 function updateRide(dt) {
