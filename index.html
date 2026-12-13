@@ -3198,8 +3198,20 @@ function makeCombatant(team,x,z){
 }
 var combatNightActive=false;
 function buildFactionCombat(){
- FACTIONS.forEach(function(f){for(var i=0;i<3;i++){var a=i*2.094,rad=5+i*1.2;var c=makeCombatant(f.id,f.x+32+Math.cos(a)*rad,f.z+Math.sin(a)*rad);c.m.g.visible=false;factionCombatants.push(c);}});
- for(var j=0;j<4;j++){var a=j*1.5708,c=makeCombatant('POLÍCIA',DELEGACIA.tx+Math.cos(a)*7,DELEGACIA.tz+Math.sin(a)*7);c.m.g.visible=false;factionCombatants.push(c);}
+ /* 15 integrantes em cada facção: distribuídos em dois anéis ao redor da base. */
+ FACTIONS.forEach(function(f){
+  for(var i=0;i<15;i++){
+   var a=i*Math.PI*2/15,rad=i<8?6:11;
+   var c=makeCombatant(f.id,f.x+32+Math.cos(a)*rad,f.z+Math.sin(a)*rad);
+   c.m.g.visible=false;factionCombatants.push(c);
+  }
+ });
+ /* Grupo policial também reforçado para 15 agentes. */
+ for(var j=0;j<15;j++){
+  var a=j*Math.PI*2/15,rad=j<8?7:12;
+  var c=makeCombatant('POLÍCIA',DELEGACIA.tx+Math.cos(a)*rad,DELEGACIA.tz+Math.sin(a)*rad);
+  c.m.g.visible=false;factionCombatants.push(c);
+ }
 }
 buildFactionCombat();
 function combatTracer(x1,z1,x2,z2,color){
