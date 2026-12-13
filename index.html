@@ -2766,7 +2766,7 @@ function netMake(it) {
   var c = it.c % 8, pp = makePerson(NPAL.shirt[c], NPAL.skin[c], NPAL.stripe[c], NPAL.helm[c]);
   pp.setHelmet(!!it.h); pp.g.rotation.order = 'YXZ'; pp.g.visible = false; scene.add(pp.g); shade(pp.g);
   var spec = findBike(it.b), bk = buildBike(spec); bk.root.visible = false;
-  return { id: it.i, name: it.n, bike: it.b, helmet: !!it.h, col: c, pp: pp, bk: bk, spec: spec, buf: [], spin: 0, pos: [0, 0], label: netLabel(it.n), seen: false };
+  return { id: it.i, name: it.n, bike: it.b, helmet: !!it.h, col: c, pp: pp, bk: bk, spec: spec, buf: [], spin: 0, pos: [0, 0], label: netLabel(it.n), seen: false, hp:100, dead:false };
 }
 function netUpdateInfo(r, it) {
   if (it.b !== r.bike) {
@@ -2918,6 +2918,16 @@ function netConnect() {
   sock.on('kicked', function () { say('Sua conta entrou em outro aparelho', 3); });
   sock.on('roster', netRoster);
   sock.on('snap', netSnap);
+  sock.on('pvp:state', function(m){
+    if(!m)return;
+    if(Number(m.id)===Number(NET.id)){
+      if(m.damage>0&&G.started){hurt(m.damage,0,0,0);say('VOCÊ FOI ATINGIDO POR OUTRO JOGADOR!',1.2);}
+      if(m.hp<=0)say('VOCÊ FOI DERROTADO! VOLTANDO EM 5 SEGUNDOS...',2.5);
+      return;
+    }
+    var r=REMOTE[m.id];if(r){r.hp=m.hp;r.dead=!!m.dead;r.pp.g.visible=!r.dead&&r.seen;if(r.dead)r.label.visible=false;}
+  });
+  sock.on('pvp:respawn',function(){G.hp=100;$('hp').textContent='100';$('hpbar').style.width='100%';say('VOCÊ VOLTOU AO COMBATE!',2);});
 }
 function netInit() {
   netLoad(); NET.base = netBase();
@@ -3232,7 +3242,12 @@ function combatShotBlocked(x1,z1,x2,z2){
  }
  return false;
 }
-function combatHit(c,damage,byPlayer){var wasAlive=c.hp>0;c.hp=Math.max(0,c.hp-damage);if(c.hp===0&&wasAlive){c.m.g.visible=false;c.respawn=24;say(c.team==='POLÍCIA'?'POLICIAL FORA DE COMBATE':'INTEGRANTE FORA DE COMBATE',1.1);if(c.team==='POLÍCIA'&&byPlayer){addWanted(2);var activePolice=factionCombatants.filter(function(u){return u.team==='POLÍCIA'&&u.hp>0;}).length;var reinforcements=Math.min(2,Math.max(0,18-activePolice));for(var ri=0;ri<reinforcements;ri++){var ang=Math.random()*Math.PI*2,rad=7+Math.random()*4;var backup=makeCombatant('POLÍCIA',c.x+Math.cos(ang)*rad,c.z+Math.sin(ang)*rad);backup.m.g.visible=combatNightActive;factionCombatants.push(backup);}say('VOCÊ ABATEU UM POLICIAL! REFORÇOS ESTÃO CHEGANDO!',3.2);}}}
+function combatHit(c,damage,byPlayer){var wasAlive=c.hp>0;c.hp=Math.max(0,c.hp-damage);if(c.hp===0&&wasAlive){c.m.g.visible=false;c.respawn=24;say(c.team==='POLÍCIA'?'POLICIAL FORA DE COMBATE':'INTEGRANTE FORA DE COMBATE',1.1);if(c.team==='POLÍCIA'&&byPlayer){var activePolice=factionCombatants.filter(function(u){return u.team==='POLÍCIA'&&u.hp>0;}).length;var reinforcements=Math.min(2,Math.max(0,18-activePolice));for(var ri=0;ri<reinforcements;ri++){var ang=Math.random()*Math.PI*2,rad=7+Math.random()*4;var backup=makeCombatant('POLÍCIA',c.x+Math.cos(ang)*rad,c.z+Math.sin(ang)*rad);backup.m.g.visible=combatNightActive;factionCombatants.push(backup);}say('VOCÊ ABATEU UM POLICIAL! REFORÇOS ESTÃO CHEGANDO!',3.2);}}}
+function combatMoveToward(c,dx,dz,dist,step){
+ var base=Math.atan2(dx,dz),angles=[0,0.55,-0.55,1.05,-1.05,1.57,-1.57,2.1,-2.1,Math.PI],best=null,bestScore=Infinity;
+ for(var i=0;i<angles.length;i++){var a=base+angles[i],test={x:c.x+Math.sin(a)*step,z:c.z+Math.cos(a)*step};pushOut(test,0.68);var moved=Math.hypot(test.x-c.x,test.z-c.z);if(moved<0.08)continue;var remain=Math.hypot(dx-(test.x-c.x),dz-(test.z-c.z));var score=remain+Math.abs(angles[i])*0.7+(moved<step*0.55?2:0);if(score<bestScore){bestScore=score;best=test;}}
+ if(!best)return false;c.x=best.x;c.z=best.z;c.m.g.position.set(c.x,0,c.z);c.m.g.rotation.y=Math.atan2(dx,dz);animatePerson(c.m,5.5,Math.min(0.05,step/5.5),false);return true;
+}
 function updateFactionCombat(dt){
  var night=G.started&&lumAt(G.hour)<0.3;
  if(!night){
@@ -3245,7 +3260,7 @@ function updateFactionCombat(dt){
   if(c.hp<=0){c.respawn-=dt;if(c.respawn<=0){c.hp=100;c.m.g.visible=true;}return;}
   c.cd-=dt;if(c.cd>0)return;var target=null,best=Infinity;
   alive.forEach(function(t){if(t===c||c.team===t.team)return;var d=Math.hypot(c.x-t.x,c.z-t.z);if(d<best){best=d;target=t;}});
-  if(target){var dx=target.x-c.x,dz=target.z-c.z,dist=Math.hypot(dx,dz);c.m.g.rotation.y=Math.atan2(dx,dz);if(dist>34){var step=Math.min(dist-34,5.5*dt),oldX=c.x,oldZ=c.z;c.x+=dx/dist*step;pushOut(c,0.58);var movedX=c.x-oldX;c.z+=dz/dist*step;pushOut(c,0.58);if(Math.hypot(c.x-oldX,c.z-oldZ)<0.01){c.x=oldX;c.z=oldZ;c.cd=0.35;}else c.cd=0.08;c.m.g.position.set(c.x,0,c.z);animatePerson(c.m,5.5,dt,false);}else if(combatShotBlocked(c.x,c.z,target.x,target.z)){c.cd=0.28;}else{c.cd=rnd(1.0,2.1);combatTracer(c.x,c.z,target.x,target.z,c.team==='POLÍCIA'?0x60a5fa:0xffc857);playGunshotSound(c.x,c.z,'normal');combatHit(target,8+Math.floor(Math.random()*10));}}
+  if(target){var dx=target.x-c.x,dz=target.z-c.z,dist=Math.hypot(dx,dz);c.m.g.rotation.y=Math.atan2(dx,dz);if(dist>34){var step=Math.min(dist-34,5.5*dt);if(combatMoveToward(c,dx,dz,dist,step))c.cd=0.08;else c.cd=0.32;}else if(combatShotBlocked(c.x,c.z,target.x,target.z)){c.cd=0.28;}else{c.cd=rnd(1.0,2.1);combatTracer(c.x,c.z,target.x,target.z,c.team==='POLÍCIA'?0x60a5fa:0xffc857);playGunshotSound(c.x,c.z,'normal');combatHit(target,8+Math.floor(Math.random()*10));}}
  });
 }
 function firePlayerWeapon(){
@@ -3277,8 +3292,16 @@ function firePlayerWeapon(){
  playGunshotSound(px,pz,G.weapon==='shotgun'||G.weapon==='sniper'?'heavy':(G.weapon==='mp5'||G.weapon==='uzi'?'rapid':'normal'));
  combatTracer(shotStart.x,shotStart.z,shotEnd.x,shotEnd.z,0xffe08a);
  if(target){combatHit(target,gun.damage,true);say(target.team==='POLÍCIA'?'POLICIAL ATINGIDO! -'+gun.damage+' HP':gun.name+' • alvo atingido',0.8);}
- else say('Disparo bloqueado pela parede ou sem alvo na mira.',0.75);
- addWanted(1);
+ else if(NET.joined){
+  var remoteTarget=null,remoteBest=gun.range;
+  for(var rid in REMOTE){var rr=REMOTE[rid];if(!rr.seen||rr.dead)continue;var rx=rr.pos[0]-px,rz=rr.pos[1]-pz,rd=Math.hypot(rx,rz);if(rd>=remoteBest||rd<0.1||combatShotBlocked(px,pz,rr.pos[0],rr.pos[1]))continue;
+   if(cameraMode==='first'){var rp=new THREE.Vector3(rr.pos[0],1.05,rr.pos[1]),rt=rp.clone().sub(shotStart),ra=rt.dot(rayDir);if(ra<=0||ra>gun.range||rt.sub(rayDir.clone().multiplyScalar(ra)).length()>1.35)continue;}
+   else if((rx*dx+rz*dz)/rd<0.62)continue;
+   remoteBest=rd;remoteTarget=rr;
+  }
+  if(remoteTarget){NET.sock.emit('pvp:shoot',{target:remoteTarget.id,damage:gun.damage,range:gun.range});shotEnd=new THREE.Vector3(remoteTarget.pos[0],1.05,remoteTarget.pos[1]);combatTracer(shotStart.x,shotStart.z,shotEnd.x,shotEnd.z,0xffe08a);say('DISPARO ENVIADO AO JOGADOR '+remoteTarget.name,0.8);}
+  else say('Disparo bloqueado pela parede ou sem alvo na mira.',0.75);
+ }else say('Disparo bloqueado pela parede ou sem alvo na mira.',0.75);
 }
 shootButton.addEventListener('pointerdown',function(e){e.preventDefault();e.stopPropagation();firePlayerWeapon();});
 window.addEventListener('keydown',function(e){if(e.code==='KeyF'&&!e.repeat)firePlayerWeapon();});
