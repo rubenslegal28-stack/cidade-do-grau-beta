@@ -143,12 +143,11 @@ const online = new Map(); // socket.id -> jogador
 const byToken = new Map(); // token -> socket.id
 let nextId = 1;
 let colorCursor = 0;
-const npcShotTimes = new Map();
 let rosterTimer = null;
 
 function sendRoster() {
   rosterTimer = null;
-  const list = [...online.values()].map((p) => ({ i: p.id, n: p.name, b: p.bike, h: p.helmet ? 1 : 0, c: p.color, f: p.faction || '' }));
+  const list = [...online.values()].map((p) => ({ i: p.id, n: p.name, b: p.bike, h: p.helmet ? 1 : 0, c: p.color }));
   io.emit('roster', list);
 }
 function queueRoster() {
@@ -229,7 +228,6 @@ io.on('connection', (socket) => {
       id: nextId++, token, name: row.name, socket,
       bike: BIKES.includes(msg.bike) ? msg.bike : 'cg160',
       helmet: msg.helmet !== false,
-      faction: ['TDB','EFP','TDN'].includes(msg.faction) ? msg.faction : '',
       color: colorCursor++ % COLORS,
       st: null, dirty: false,
       lastStats: now, hp: 100, lastPvpShot: 0,
@@ -243,31 +241,6 @@ io.on('connection', (socket) => {
     for (const p of online.values()) if (p !== me && p.st) all.push([p.id].concat(p.st));
     if (all.length) socket.emit('snap', all);
     console.log('+ ' + me.name + ' (' + online.size + ' online)');
-  });
-
-  socket.on('faction:set', (faction) => {
-    if (!me || !okMisc()) return;
-    me.faction = ['TDB','EFP','TDN'].includes(faction) ? faction : '';
-    queueRoster();
-  });
-
-  // Dano de NPC contra jogador: o servidor impede fogo amigo da mesma facção.
-  socket.on('npc:shoot', (m) => {
-    if (!me || !m || !okSt()) return;
-    const target = [...online.values()].find((p) => p.id === Number(m.target));
-    const team = ['TDB','EFP','TDN','POLÍCIA'].includes(m.team) ? m.team : '';
-    if (!target || !team || target.faction === team || !target.st || target.hp <= 0) return;
-    const now = Date.now();
-    const key = team + ':' + target.id;
-    if (now - (npcShotTimes.get(key) || 0) < 650) return;
-    npcShotTimes.set(key, now);
-    target.hp = Math.max(0, target.hp - num(m.damage, 1, 25, 10));
-    io.emit('pvp:state', { id: target.id, hp: target.hp, damage: num(m.damage, 1, 25, 10), from: 0, dead: target.hp <= 0 });
-    if (target.hp <= 0) setTimeout(() => {
-      if (online.get(target.socket.id) !== target) return;
-      target.hp = 100; target.socket.emit('pvp:respawn', { hp: 100 });
-      io.emit('pvp:state', { id: target.id, hp: 100, damage: 0, from: 0, dead: false });
-    }, 5000);
   });
 
   // Combate entre jogadores reais, validado e sincronizado pelo servidor.
