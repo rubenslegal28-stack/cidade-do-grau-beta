@@ -724,11 +724,38 @@ function lakeBlock(M, r, bi, bj) {
   }
   edgeProps(M, r, cx, cz);
 }
+function favelaBlock(M, r, bi, bj) {
+  var cx=bc(bi),cz=bc(bj), colors=['#c96b45','#e6b84e','#4d91b9','#d77b9c','#7aa66b','#d8d0b8','#b75b43','#8b78b5','#e28b42'], i,j,x,z,w,d,h,base,wall,roof;
+  /* Casas pequenas e coloridas em terraços, subindo o morro */
+  for(i=0;i<4;i++) for(j=0;j<4;j++) {
+    if(r()<0.10) continue;
+    x=cx-21+i*14+rnd(-1.5,1.5); z=cz-21+j*14+rnd(-1.5,1.5);
+    base=(i+j)*0.72; w=7+r()*2.0; d=7+r()*2.0; h=3.8+r()*2.1;
+    wall=C(pick(colors)); roof=C(r()<0.55?'#77736e':'#a7a19a');
+    M.box(x,base+h/2,z,w,h,d,wall,true);
+    M.box(x,base+h+0.13,z,w+0.22,0.26,d+0.22,roof,true);
+    /* porta e janelas voltadas para as vielas */
+    M.box(x-w*0.18,base+1.0,z-d/2-0.035,0.95,2.0,0.08,C('#49352d'),true);
+    M.box(x+w*0.22,base+2.25,z-d/2-0.045,1.25,0.95,0.09,C('#9dd7e8'),true);
+    if(r()<0.65) M.box(x+w/2+0.05,base+2.0,z,0.10,1.0,1.25,C('#a8d9e8'),true);
+    boxes.push({minX:x-w/2-0.35,maxX:x+w/2+0.35,minZ:z-d/2-0.35,maxZ:z+d/2+0.35});
+  }
+  /* postes simples e fiação visual entre vielas */
+  for(i=-1;i<=1;i+=2) {
+    x=cx+i*25; z=cz-25;
+    M.box(x,6.0,z,0.18,6.0,0.18,C('#51483d'),true);
+    M.box(x+0.8,8.8,z,1.8,0.12,0.12,C('#292b30'),true);
+  }
+  /* escadaria central de ligação entre os níveis */
+  for(i=0;i<7;i++) M.box(cx+24,0.18+i*0.48,cz-18+i*4.8,3.2,0.36,4.6,C('#aaa49a'),true);
+}
 function buildBlock(bi, bj) {
   var kind = KIND[bi][bj], ci = Math.floor(bi / 2) * 5 + Math.floor(bj / 2);
   WM = WMc[ci] || (WMc[ci] = new Mesher()); WLM = WLMc[ci] || (WLMc[ci] = new Mesher());
-  if (kind === 'centro' || kind === 'park') { buildCoreBlock(bi, bj); return; }
+  if (kind === 'park') { buildCoreBlock(bi, bj); return; }
   var M = new Mesher(), cx = bc(bi), cz = bc(bj), r = rng(5000 + bi * 53 + bj * 29);
+  M.box(cx,0.04,cz,30,0.04,30,C('#a99b83'),true);
+  favelaBlock(M,r,bi,bj); M.mesh(); return;
   M.box(cx, 0.04, cz, 30, 0.04, 30, C(SLABC[kind]), true);
   if (kind === 'subur_q') quadLots(M, r, bi, bj, { tower: 0, wLo: 6.5, wVar: 3, hLo: 4.2, hVar: 1.4, tLo: 10, tVar: 6, pal: housePal });
   else if (kind === 'subur_a') alleyBlock(M, r, bi, bj);
