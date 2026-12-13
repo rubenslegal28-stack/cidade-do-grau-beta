@@ -1325,7 +1325,7 @@ function spawnCar(initial) {
     }
     if (!ok) continue;
     var r = Math.random(), kind = r < 0.15 ? 'van' : (r < 0.3 ? 'taxi' : 'car');
-    cars.push({ g: makeCar(kind), axis: axis, k: k, dir: dir, lat: lat, pos: pos, v: 0, vmax: laneSpeed(axis, k, dir), len: kind === 'van' ? 5 : 4.2, yieldT: 0, pass: 0, ovl: 0 });
+    cars.push({ g: makeCar(kind), axis: axis, k: k, dir: dir, lat: lat, pos: pos, v: 0, vmax: laneSpeed(axis, k, dir), len: kind === 'van' ? 5 : 4.2, yieldT: 0, pass: 0, ovl: 0, reckless: Math.random() < 0.16, hornCd: rnd(2, 9) });
     return;
   }
 }
@@ -1382,7 +1382,7 @@ function updateCars(dt) {
     for (sm = 0; sm < NR; sm++) { sd = (rc(sm) - c.pos) * c.dir; if (sd > 0 && sd < sdm) { sdm = sd; sah = sm; } }
     if (sah >= 0 && (sdm > 10.2 || (sdm > 8.6 && c.v < 3)) && sdm < 70) { // semáforo à frente: para na linha se estiver vermelho (ou amarelo e der tempo de frear)
       var sst = lightFor(c.axis, c.axis === 0 ? sah : c.k, c.axis === 0 ? c.k : sah), sds = sdm - 11.2;
-      if (sst === 'R' || (sst === 'Y' && sds > c.v * c.v / 15 + 1)) sigLim = sds < 0.4 ? 0 : Math.sqrt(2 * 7 * sds);
+      if ((sst === 'R' && !c.reckless) || (sst === 'Y' && sds > c.v * c.v / 15 + 1)) sigLim = sds < 0.4 ? 0 : Math.sqrt(2 * 7 * sds);
     }
     var target = blocked ? 0 : Math.min(c.vmax, sigLim);
     c.v += clamp(target - c.v, -22 * dt, 6 * dt);
@@ -1392,9 +1392,25 @@ function updateCars(dt) {
       if (wrapFree(c, nwx, nwz)) c.pos = np; else { c.pos = c.pos > 0 ? HALF : -HALF; c.v = 0; }
     }
     cx = c.axis === 0 ? c.pos : c.lat; cz = c.axis === 0 ? c.lat : c.pos;
+    c.hornCd=Math.max(0,(c.hornCd||0)-dt);
+    if(c.hornCd<=0 && c.v<1.2 && Math.random()<0.025 && Math.hypot(tx-cx,tz-cz)<38){playCarHorn();c.hornCd=rnd(8,18);}
     c.g.position.set(cx, 0, cz);
     c.g.visible = Math.abs(cx - tx) + Math.abs(cz - tz) < 300;
     c.g.rotation.y = c.axis === 0 ? (c.dir > 0 ? Math.PI / 2 : -Math.PI / 2) : (c.dir > 0 ? 0 : Math.PI);
+    /* Carros que furam o vermelho podem atropelar quem está na faixa */
+    if (c.v > 3 && pedestrianScreamCooldown <= 0) {
+      for (var pi = 0; pi < crosswalkPeds.length; pi++) {
+        var walker = crosswalkPeds[pi]; if (walker.downT > 0) continue;
+        var wx = walker.lat, wz = walker.pos;
+        if (Math.hypot(cx-wx,cz-wz) < 2.05) {
+          walker.downT=4.8; walker.m.g.position.set(wx,0.06,wz);
+          walker.m.g.rotation.y=Math.atan2(fx,fz); walker.m.g.rotation.z=(Math.random()<0.5?-1:1)*1.45;
+          pedestrianScreamCooldown=1.4; playPedestrianScream();
+          say('ATROPELAMENTO! Um pedestre foi atingido!',2.4);
+          break;
+        }
+      }
+    }
     if (!arrest.active && G.hitCd <= 0 && c.v > 1.5) {
       var pr = G.mounted ? 0.8 : 0.5, hit = false, s;
       for (s = -1.6; s <= 1.61; s += 1.6) {
@@ -1489,6 +1505,7 @@ function faint() {
 
 /* ---------- pedestres ---------- */
 var peds = [], SHIRTS = ['#ff8a3d', '#2fb7a3', '#6c8cff', '#ffd23f', '#b47cff', '#ff7aa2', '#e63946'], SKINS = ['#f1c9a0', '#d9a077', '#a8714d', '#7a4a32'];
+var pedestrianScreamCooldown = 0;
 for (var pI = 0; pI < 46; pI++) {
   var pk = Math.floor(rnd(0, NR)), side = pk === 0 ? 1 : (pk === NR - 1 ? -1 : (Math.random() < 0.5 ? 1 : -1));
   var pp = makePerson(pick(SHIRTS), pick(SKINS), null); scene.add(pp.g); shade(pp.g);
@@ -1514,6 +1531,16 @@ for (var cg = 0; cg < 9; cg++) {
     peds.push(member); members.push(member);
   }
   chatGroups.push(members);
+}
+/* Pedestres atravessando nas faixas das esquinas */
+var crosswalkPeds = [];
+for (var cw = 0; cw < 18; cw++) {
+  var ci = Math.floor(rnd(1, NR - 1)), cj = Math.floor(rnd(1, NR - 1));
+  var cp = makePerson(pick(SHIRTS), pick(SKINS), null); scene.add(cp.g); shade(cp.g);
+  var startZ = rc(cj) + (Math.random() < 0.5 ? -9 : 9);
+  var endZ = startZ < rc(cj) ? rc(cj) + 9 : rc(cj) - 9;
+  var cross = {m:cp,axis:1,lat:rc(ci)+rnd(-1.1,1.1),pos:startZ,dir:endZ>startZ?1:-1,v:rnd(1.1,1.7),t:0,crossing:true,start:startZ,end:endZ,downT:0};
+  peds.push(cross); crosswalkPeds.push(cross);
 }
 var streetFight = { target:null, active:false, playerHp:100, npcHp:100, npcAttackCd:0, playerAttackCd:0, punchAnim:0, npcPunchAnim:0, playerHitAnim:0, npcHitAnim:0, hud:null };
 var punchButton=document.createElement('button');
@@ -1618,9 +1645,23 @@ function updateStreetFight(dt){
 function updatePeds(dt) {
   updateStreetFight(dt);
   pedHitCooldown = Math.max(0, pedHitCooldown - dt);
+  pedestrianScreamCooldown = Math.max(0, pedestrianScreamCooldown - dt);
   for (var i = 0; i < peds.length; i++) {
     var p = peds[i];
     if (p.fightActive) { continue; }
+    if (p.crossing) {
+      if (p.downT > 0) {
+        p.downT -= dt; p.m.g.position.y = 0.06;
+        if (p.downT <= 0) { p.downT=0; p.m.g.rotation.set(0,0,0); p.pos=p.start; p.dir=p.end>p.start?1:-1; }
+        continue;
+      }
+      p.pos += p.dir * p.v * dt;
+      if ((p.dir > 0 && p.pos >= p.end) || (p.dir < 0 && p.pos <= p.end)) { p.pos=p.end; p.dir*=-1; p.start=p.end; p.end=p.pos + p.dir*18; }
+      var cpx=p.lat, cpz=p.pos;
+      p.m.g.position.set(cpx,0,cpz); p.m.g.rotation.y=p.dir>0?0:Math.PI;
+      animatePerson(p.m,p.v,dt,false); p.m.g.visible=true;
+      continue;
+    }
     if (p.chatting) {
       var ct=performance.now()/1000+p.chatPhase;
       var cx=p.chatCenterX,cz=p.chatCenterZ;
@@ -1649,7 +1690,7 @@ function updatePeds(dt) {
     if (!arrest.active && G.mounted && G.started && pedHitCooldown <= 0 && B.speed > 6) {
       var dx = B.x - px, dz = B.z - pz;
       if (dx * dx + dz * dz < 2.15 * 2.15) {
-        p.downT = 4.5; p.m.g.position.set(px, 0.06, pz);
+        p.downT = 4.5; p.m.g.position.set(px, 0.06, pz); playPedestrianScream();
         p.m.g.rotation.y = B.h; p.m.g.rotation.z = (Math.random() < 0.5 ? -1 : 1) * 1.48;
         p.m.g.rotation.x = 0.12; animatePerson(p.m, 0, dt, false);
         pedHitCooldown = 1.1;
@@ -2790,6 +2831,45 @@ elPhone.addEventListener('click', function (e) {
 });
 netInit();
 
+/* ---------- sons do jogo (Web Audio, sem arquivos externos) ---------- */
+var gameAudio = {ctx:null,master:null,siren1:null,siren2:null,sirenGain:null,chat1:null,chat2:null,chatGain:null,chatFilter:null,ambienceAt:0,hornAt:0};
+function initGameAudio() {
+  if (gameAudio.ctx) { if(gameAudio.ctx.state==='suspended') gameAudio.ctx.resume(); return; }
+  var AC=window.AudioContext||window.webkitAudioContext; if(!AC)return;
+  try {
+    var ctx=gameAudio.ctx=new AC(), master=gameAudio.master=ctx.createGain(); master.gain.value=0.32; master.connect(ctx.destination);
+    var s1=gameAudio.siren1=ctx.createOscillator(),s2=gameAudio.siren2=ctx.createOscillator(),sg=gameAudio.sirenGain=ctx.createGain();
+    s1.type='square';s2.type='square';s1.frequency.value=660;s2.frequency.value=880;sg.gain.value=0;s1.connect(sg);s2.connect(sg);sg.connect(master);s1.start();s2.start();
+    var cf=gameAudio.chatFilter=ctx.createBiquadFilter();cf.type='bandpass';cf.frequency.value=620;cf.Q.value=0.7;
+    var cg=gameAudio.chatGain=ctx.createGain();cg.gain.value=0;cf.connect(cg);cg.connect(master);
+    var c1=gameAudio.chat1=ctx.createOscillator(),c2=gameAudio.chat2=ctx.createOscillator();c1.type='sawtooth';c2.type='triangle';c1.frequency.value=145;c2.frequency.value=210;c1.connect(cf);c2.connect(cf);c1.start();c2.start();
+  } catch(e) { gameAudio.ctx=null; }
+}
+function playTone(freq,duration,type,volume,slide) {
+  if(!gameAudio.ctx)return;var c=gameAudio.ctx,now=c.currentTime,o=c.createOscillator(),g=c.createGain();
+  o.type=type||'sine';o.frequency.setValueAtTime(freq,now);if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(40,slide),now+duration);
+  g.gain.setValueAtTime(0.0001,now);g.gain.exponentialRampToValueAtTime(Math.max(0.0002,volume||0.1),now+0.025);g.gain.exponentialRampToValueAtTime(0.0001,now+duration);
+  o.connect(g);g.connect(gameAudio.master);o.start(now);o.stop(now+duration+0.03);
+}
+function playCarHorn() { playTone(420,0.32,'sawtooth',0.13,390);playTone(535,0.28,'square',0.08,500); }
+function playPedestrianScream() { playTone(720,0.62,'sawtooth',0.19,980);playTone(940,0.48,'triangle',0.08,620); }
+function updateGameAudio(dt) {
+  if(!gameAudio.ctx || !G.started)return;
+  var ctx=gameAudio.ctx,now=ctx.currentTime,tx=G.mounted?B.x:P.x,tz=G.mounted?B.z:P.z;
+  var nearPolice=1e9,nearChat=1e9,i,u,p;
+  for(i=0;i<policeUnits.length;i++){u=policeUnits[i];nearPolice=Math.min(nearPolice,Math.hypot(tx-u.g.position.x,tz-u.g.position.z));}
+  var sirenTarget=wantedLevel>0&&nearPolice<100?Math.max(0,1-nearPolice/100)*0.11:0;
+  gameAudio.sirenGain.gain.setTargetAtTime(sirenTarget,now,0.18);
+  var pulse=0.5+0.5*Math.sin(now*5.5);
+  gameAudio.siren1.frequency.setTargetAtTime(560+440*pulse,now,0.06);
+  gameAudio.siren2.frequency.setTargetAtTime(760+460*(1-pulse),now,0.06);
+  for(i=0;i<chatGroups.length;i++)for(var j=0;j<chatGroups[i].length;j++){p=chatGroups[i][j];nearChat=Math.min(nearChat,Math.hypot(tx-p.pos,tz-p.lat));}
+  var chatTarget=nearChat<24?Math.max(0,1-nearChat/24)*0.025:0;
+  gameAudio.chatGain.gain.setTargetAtTime(chatTarget,now,0.35);
+  gameAudio.chat1.frequency.setTargetAtTime(115+Math.sin(now*2.4)*34,now,0.3);
+  gameAudio.chat2.frequency.setTargetAtTime(190+Math.sin(now*1.7+1)*55,now,0.3);
+}
+
 var prev = performance.now();
 function frame(now) {
   var dt = Math.min(0.05, (now - prev) / 1000); prev = now; T += dt;
@@ -2803,7 +2883,7 @@ function frame(now) {
   syncBike(dt);
   if (wasArmed && !G.armed) { if (G.runWd > G.bestWd) { G.bestWd = G.runWd; save(); } G.runWd = 0; }
   wasArmed = G.armed; updateDoor(dt); updateHome(dt);
-  updateSignals(); updateRedLight(dt); updateDistrict(); updateCars(dt); updatePeds(dt); updatePolice(dt); updateCoins(dt); updateMission(); updateSky(dt); updateCamera(dt);
+  updateSignals(); updateRedLight(dt); updateDistrict(); updateCars(dt); updatePeds(dt); updatePolice(dt); updateGameAudio(dt); updateCoins(dt); updateMission(); updateSky(dt); updateCamera(dt);
   netTick(dt);
   renderer.render(scene, camera);
   updateHud(); drawMini();
@@ -2819,7 +2899,7 @@ function frame(now) {
 bSleep.addEventListener('pointerdown', function (e) { e.preventDefault(); startSleep(); });
 bSleep.addEventListener('contextmenu', function (e) { e.preventDefault(); });
 window.addEventListener('keydown', function (e) { if (e.code === 'KeyZ') startSleep(); });
-$('go').addEventListener('click', function () { G.started = true; elStart.hidden = true; if (!cur) startMission(); });
+$('go').addEventListener('click', function () { initGameAudio(); G.started = true; elStart.hidden = true; if (!cur) startMission(); });
 setBike(G.bike); pl.setHelmet(G.helmet); helmLabel(); applyQuality();
 setInterval(save, 10000);
 startMission();
