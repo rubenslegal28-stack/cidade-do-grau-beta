@@ -1174,12 +1174,29 @@ function showPoliceInterview() {
   var card = document.createElement('div');
   card.style.cssText='width:min(100%,560px);max-height:100%;overflow-y:auto;background:#101b32;border:2px solid #60a5fa;border-radius:18px;padding:clamp(18px,4vw,28px);box-sizing:border-box;box-shadow:0 8px 35px #000;';
   panel.appendChild(card); $('stage').appendChild(panel); arrest.dialog = panel;
-  var questions = [
+  var questionBank = [
     { q:'O policial pergunta: Por que você furou o sinal vermelho?', a:['Eu estava distraído e reconheço o erro.','Porque a rua estava vazia, posso fazer o que quiser.','Não preciso respeitar sinal.'], ok:0 },
     { q:'O policial pergunta: Você vai respeitar as leis de trânsito daqui pra frente?', a:['Não, vou continuar fazendo igual.','Sim. Vou respeitar os sinais e dirigir com cuidado.','Só quando tiver polícia por perto.'], ok:1 },
     { q:'O policial pergunta: O que deve fazer ao ver o semáforo vermelho?', a:['Acelerar para passar logo.','Buzinar e seguir.','Parar antes da faixa e aguardar o verde.'], ok:2 },
-    { q:'O policial pergunta: Se cometer uma infração, qual é a atitude correta?', a:['Assumir a responsabilidade e colaborar.','Fugir da abordagem.','Discutir e desobedecer às ordens.'], ok:0 }
+    { q:'O policial pergunta: Se cometer uma infração, qual é a atitude correta?', a:['Assumir a responsabilidade e colaborar.','Fugir da abordagem.','Discutir e desobedecer às ordens.'], ok:0 },
+    { q:'O policial pergunta: Qual é o local correto para atravessar uma rua?', a:['Em qualquer lugar, se estiver com pressa.','Na faixa de pedestres, quando houver.','Pelo meio dos carros parados.'], ok:1 },
+    { q:'O policial pergunta: O que fazer antes de mudar de faixa?', a:['Sinalizar e conferir se é seguro.','Virar de uma vez.','Acelerar sem olhar.'], ok:0 },
+    { q:'O policial pergunta: É correto pilotar fazendo manobras perigosas perto de pedestres?', a:['Sim, se eu tiver habilidade.','Só em ruas movimentadas.','Não, devo pilotar com segurança e respeitar as pessoas.'], ok:2 },
+    { q:'O policial pergunta: Ao ouvir a sirene de uma viatura, como deve agir?', a:['Aumentar a velocidade para fugir.','Facilitar a passagem com segurança.','Parar no meio da pista.'], ok:1 },
+    { q:'O policial pergunta: Por que é importante respeitar o limite de velocidade?', a:['Para reduzir o risco de acidentes.','Para chegar sempre primeiro.','Porque só evita multas.'], ok:0 },
+    { q:'O policial pergunta: O que deve fazer se a pista estiver molhada?', a:['Frear bruscamente em toda curva.','Acelerar para sair logo.','Reduzir a velocidade e manter distância.'], ok:2 },
+    { q:'O policial pergunta: Pode usar o celular enquanto pilota?', a:['Sim, se for rapidinho.','Não, devo parar em local seguro antes.','Sim, desde que olhe para frente.'], ok:1 },
+    { q:'O policial pergunta: Qual é a atitude correta diante de uma ordem legal de parada?', a:['Ignorar e fugir.','Acelerar e fazer zigue-zague.','Parar em local seguro e colaborar.'], ok:2 }
   ];
+  // Sorteia quatro perguntas diferentes a cada abordagem.
+  var shuffledQuestions = questionBank.slice();
+  for (var qi=shuffledQuestions.length-1; qi>0; qi--) {
+    var qj=Math.floor(Math.random()*(qi+1));
+    var tempQuestion=shuffledQuestions[qi];
+    shuffledQuestions[qi]=shuffledQuestions[qj];
+    shuffledQuestions[qj]=tempQuestion;
+  }
+  var questions=shuffledQuestions.slice(0,4);
   function renderQuestion() {
     if (!arrest.dialog || arrest.phase!=='interview') return;
     var q=questions[arrest.questionIndex];
