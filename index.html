@@ -3291,10 +3291,29 @@ function combatShotBlocked(x1,z1,x2,z2){
  return false;
 }
 function combatHit(c,damage,byPlayer){var wasAlive=c.hp>0;c.hp=Math.max(0,c.hp-damage);if(c.hp===0&&wasAlive){c.m.g.visible=false;c.respawn=24;say(c.team==='POLÍCIA'?'POLICIAL FORA DE COMBATE':'INTEGRANTE FORA DE COMBATE',1.1);if(c.team==='POLÍCIA'&&byPlayer){var activePolice=factionCombatants.filter(function(u){return u.team==='POLÍCIA'&&u.hp>0;}).length;var reinforcements=Math.min(2,Math.max(0,18-activePolice));for(var ri=0;ri<reinforcements;ri++){var ang=Math.random()*Math.PI*2,rad=7+Math.random()*4;var backup=makeCombatant('POLÍCIA',c.x+Math.cos(ang)*rad,c.z+Math.sin(ang)*rad);backup.m.g.visible=combatNightActive;factionCombatants.push(backup);}say('VOCÊ ABATEU UM POLICIAL! REFORÇOS ESTÃO CHEGANDO!',3.2);}}}
+function combatPointBlocked(x,z,r){
+ for(var i=0;i<boxes.length;i++){var b=boxes[i],qx=clamp(x,b.minX,b.maxX),qz=clamp(z,b.minZ,b.maxZ),dx=x-qx,dz=z-qz;if(dx*dx+dz*dz<r*r)return true;}
+ for(var j=0;j<circles.length;j++){var o=circles[j],cx=x-o.x,cz=z-o.z,rr=r+o.r;if(cx*cx+cz*cz<rr*rr)return true;}
+ return false;
+}
 function combatMoveToward(c,dx,dz,dist,step){
- var base=Math.atan2(dx,dz),angles=[0,0.55,-0.55,1.05,-1.05,1.57,-1.57,2.1,-2.1,Math.PI],best=null,bestScore=Infinity;
- for(var i=0;i<angles.length;i++){var a=base+angles[i],test={x:c.x+Math.sin(a)*step,z:c.z+Math.cos(a)*step};pushOut(test,0.68);var moved=Math.hypot(test.x-c.x,test.z-c.z);if(moved<0.08)continue;var remain=Math.hypot(dx-(test.x-c.x),dz-(test.z-c.z));var score=remain+Math.abs(angles[i])*0.7+(moved<step*0.55?2:0);if(score<bestScore){bestScore=score;best=test;}}
- if(!best)return false;c.x=best.x;c.z=best.z;c.m.g.position.set(c.x,0,c.z);c.m.g.rotation.y=Math.atan2(dx,dz);animatePerson(c.m,5.5,Math.min(0.05,step/5.5),false);return true;
+ if(step<=0.001)return false;
+ var base=Math.atan2(dx,dz),angles=[0,0.45,-0.45,0.9,-0.9,1.35,-1.35,1.8,-1.8,2.35,-2.35,Math.PI],best=null,bestScore=Infinity;
+ for(var i=0;i<angles.length;i++){
+  var a=base+angles[i],test={x:c.x+Math.sin(a)*step,z:c.z+Math.cos(a)*step};
+  pushOut(test,0.78);
+  if(combatPointBlocked(test.x,test.z,0.72))continue;
+  var moved=Math.hypot(test.x-c.x,test.z-c.z);if(moved<Math.min(0.12,step*0.18))continue;
+  var progress=dx*(test.x-c.x)+dz*(test.z-c.z),score=-progress+Math.abs(angles[i])*step*1.7+(step-moved)*2.5;
+  if(score<bestScore){bestScore=score;best=test;}
+ }
+ if(!best){
+  var escape={x:c.x,z:c.z};pushOut(escape,0.82);
+  if(Math.hypot(escape.x-c.x,escape.z-c.z)>0.04&&!combatPointBlocked(escape.x,escape.z,0.72))best=escape;
+ }
+ if(!best){animatePerson(c.m,0,0.05,false);return false;}
+ var mx=best.x-c.x,mz=best.z-c.z;c.x=best.x;c.z=best.z;c.m.g.position.set(c.x,0,c.z);
+ c.m.g.rotation.y=Math.atan2(mx,mz);animatePerson(c.m,8.5,Math.min(0.05,step/8.5),false);return true;
 }
 function updateFactionCombat(dt){
  var night=G.started&&lumAt(G.hour)<0.3;
@@ -3305,10 +3324,18 @@ function updateFactionCombat(dt){
  if(!combatNightActive){combatNightActive=true;factionCombatants.forEach(function(c){if(c.hp>0)c.m.g.visible=true;});say('ANOITECEU! TODAS AS FACÇÕES E A POLÍCIA ENTRARAM EM GUERRA!',4.2);}
  var alive=factionCombatants.filter(function(c){return c.hp>0;});
  factionCombatants.forEach(function(c){
-  if(c.hp<=0){c.respawn-=dt;if(c.respawn<=0){c.hp=100;c.m.g.visible=true;}return;}
-  c.cd-=dt;if(c.cd>0)return;var target=null,best=Infinity;
-  alive.forEach(function(t){if(t===c||c.team===t.team)return;var d=Math.hypot(c.x-t.x,c.z-t.z);if(d<best){best=d;target=t;}});
-  if(target){var dx=target.x-c.x,dz=target.z-c.z,dist=Math.hypot(dx,dz);c.m.g.rotation.y=Math.atan2(dx,dz);if(dist>34){var step=Math.min(dist-34,5.5*dt);if(combatMoveToward(c,dx,dz,dist,step))c.cd=0.08;else c.cd=0.32;}else if(combatShotBlocked(c.x,c.z,target.x,target.z)){c.cd=0.28;}else{c.cd=rnd(1.0,2.1);combatTracer(c.x,c.z,target.x,target.z,c.team==='POLÍCIA'?0x60a5fa:0xffc857);playGunshotSound(c.x,c.z,'normal');combatHit(target,8+Math.floor(Math.random()*10));}}
+  if(c.hp<=0){c.respawn-=dt;if(c.respawn<=0){c.hp=100;c.m.g.visible=true;c.cd=0.2;}return;}
+  var target=null,best=Infinity;
+  alive.forEach(function(t){if(t===c||t.hp<=0||c.team===t.team)return;var d=Math.hypot(c.x-t.x,c.z-t.z);if(d<best){best=d;target=t;}});
+  if(!target){animatePerson(c.m,0,dt,false);return;}
+  var dx=target.x-c.x,dz=target.z-c.z,dist=Math.hypot(dx,dz);
+  if(dist>4.8){var step=Math.min(dist-4.8,8.5*dt);combatMoveToward(c,dx,dz,dist,step);}
+  else{c.m.g.rotation.y=Math.atan2(dx,dz);animatePerson(c.m,0,dt,false);}
+  c.cd-=dt;
+  if(c.cd<=0&&dist<=34){
+   if(combatShotBlocked(c.x,c.z,target.x,target.z))c.cd=0.22;
+   else{c.cd=rnd(0.65,1.35);combatTracer(c.x,c.z,target.x,target.z,c.team==='POLÍCIA'?0x60a5fa:0xffc857);playGunshotSound(c.x,c.z,'normal');combatHit(target,8+Math.floor(Math.random()*10));}
+  }else if(c.cd<0)c.cd=0;
  });
 }
 function firePlayerWeapon(){
