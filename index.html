@@ -2710,9 +2710,9 @@ function updateHome(dt) {
   var px = G.mounted ? B.x : P.x, pz = G.mounted ? B.z : P.z, near = Math.hypot(px - 19, pz - 14.2) < 2.8;
   homeDoorAng = 0;
   var inside = !G.mounted && inHouse(px, pz);
-  var inBathroom = !G.mounted && px > 22.8 && px < 26.2 && pz > 21.0 && pz < 25.5;
+  var inBathroom = !G.mounted && px > 22.4 && px < 24.9 && pz > 20.6 && pz < 24.2;
   mirrorAvatar.visible = inBathroom;
-  if (inBathroom) { mirrorAvatar.position.set(50 - P.x, P.y, 20.76); mirrorAvatar.rotation.set(pl.g.rotation.x, -P.h, pl.g.rotation.z); }
+  if (inBathroom) { mirrorAvatar.position.set(46.6 - P.x, P.y, 20.59); mirrorAvatar.rotation.set(pl.g.rotation.x, -P.h, pl.g.rotation.z); }
   var target = inside ? (nightNow() ? 0.7 : 0.3) : 0;
   houseAmb += (target - houseAmb) * Math.min(1, dt * 4);
 }
