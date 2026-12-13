@@ -599,7 +599,7 @@ function buildCoreBlock(bi, bj) {
         roof(M, lcx, lcz, hx, hz, h, 2.6, C(pick(roofPal)));
         M.wall(sz > 0 ? 2 : 3, lcx + hx * 0.55, 1.1, lcz + sz * (hz + 0.07), 0.55, 1.1, DOOR);
         var fz = lcz + sz * hz, ez = cz + sz * 28, mz = (fz + ez) / 2, hl = Math.abs(ez - fz) / 2;
-        M.flat(lcx, 0.09, mz, hx + 0.5, hl, C('#7fd35a'));
+        /* Placa retangular da entrada removida do mapa. */
         /* Piso branco decorativo removido para manter o terreno limpo. */
         bush(M, lcx + hx * 0.55 - 2.4, fz + sz * 1.4); bush(M, lcx + hx * 0.55 + 2.4, fz + sz * 1.4);
       }
@@ -646,7 +646,7 @@ function quadLots(M, r, bi, bj, cfg) {
       roof(M, lcx, lcz, hx, hz, h, 2.6, C(pick(roofPal)));
       M.wall(sz > 0 ? 2 : 3, lcx + hx * 0.55, 1.1, lcz + sz * (hz + 0.07), 0.55, 1.1, DOOR);
       var fz = lcz + sz * hz, ez = cz + sz * 28, mz = (fz + ez) / 2, hl = Math.abs(ez - fz) / 2;
-      M.flat(lcx, 0.09, mz, hx + 0.5, hl, C('#7fd35a'));
+      /* Placa retangular da entrada removida do mapa. */
       /* Piso branco decorativo removido para manter o terreno limpo. */
       bush(M, lcx + hx * 0.55 - 2.4, fz + sz * 1.4); bush(M, lcx + hx * 0.55 + 2.4, fz + sz * 1.4);
       if (cfg.awning) M.box(lcx, 3.5, fz + sz * 1.0, hx * 0.9, 0.1, 1.0, C(pick(['#e63946', '#2a9d8f', '#f4a261', '#457b9d'])), true);
