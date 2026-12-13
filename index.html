@@ -373,7 +373,7 @@ var AVENUES = [1, 9];
 function isAvenue(k) { return AVENUES.indexOf(k) >= 0; }
 var boxes = [], circles = [];
 var LM = [
-  { name: 'Vendinha de Armas', bi: 6, bj: 5, sx: -1, sz: -1, col: '#d9483b' },
+  { name: 'Vendinha de Armas', bi: 8, bj: 6, sx: -1, sz: -1, col: '#d9483b' },
   { name: 'Oficina', bi: 6, bj: 4, sx: 1, sz: 1, col: '#6c8cff' },
   { name: 'Casa Luxo', bi: 3, bj: 6, sx: 1, sz: -1, col: '#b47cff' },
   { name: 'Pizzaria', bi: 7, bj: 3, sx: -1, sz: 1, col: '#ff5d73' },
@@ -456,11 +456,7 @@ function buildInterior(M) {
   var wall=C('#d6c4a5'), wood=C('#80502f'), dark=C('#342b28'), tile=C('#d9e1df'), glass=C('#9bd9e8'), white=C('#f5f2e9');
   /* Paredes externas ficam somente em buildHome, evitando duplicação e colisões invisíveis. */
   M.box(19,4.02,20,8,0.02,6,white,false); M.flat(19,0.1,20,7.6,5.8,C('#b98b5b'));
-  /* Divisórias com vãos largos para circular entre quarto, sala e banheiro. */
-  ibox(M,17.4,1.35,24.0,0.12,1.35,1.8,wall,true);
-  ibox(M,17.4,1.35,15.8,0.12,1.35,1.4,wall,true);
-  ibox(M,22.2,1.35,24.0,0.12,1.35,1.8,wall,true);
-  ibox(M,22.2,1.35,15.8,0.12,1.35,1.4,wall,true);
+  /* Planta aberta: removidas divisórias que bloqueavam a circulação e escondiam a porta. */
   /* QUARTO: cama, travesseiro e mesinha. */
   M.box(14.6,0.34,23.4,1.25,0.22,1.65,wood,false);
   M.box(14.6,0.58,23.4,1.2,0.16,1.58,C('#e8e4dc'),false);
@@ -2598,10 +2594,10 @@ function updateHud() {
   if (bSleep.hidden === showSl) bSleep.hidden = !showSl;
   var showGar = G.started && !G.panel && !G.sleeping && !arrest.active && nearGarage();
   if (bGar.hidden === showGar) bGar.hidden = !showGar;
-  var shopInside=weaponShopInside(),shopEnter=nearShopDoor(),shopBuy=nearShopCounter(),shopExit=shopInside&&P.z<19.2;
-  var showWeaponShop=G.started&&!G.panel&&!arrest.active&&(shopEnter||shopBuy||shopExit);
+  var shopBuy=nearShopCounter();
+  var showWeaponShop=G.started&&!G.panel&&!arrest.active&&shopBuy;
   if(bWeaponShop.hidden===showWeaponShop)bWeaponShop.hidden=!showWeaponShop;
-  if(showWeaponShop)bWeaponShop.textContent=shopBuy?'COMPRAR':(shopExit?'SAIR':'ENTRAR');
+  if(showWeaponShop)bWeaponShop.textContent='COMPRAR';
   var hp = Math.ceil(G.hp);
   if (hp !== lastHp) { $('hp').textContent = hp; $('hpbar').style.width = hp + '%'; lastHp = hp; }
   var showShoot=G.started&&!G.panel&&!arrest.active&&!G.mounted&&!!G.weapon;
@@ -2615,7 +2611,7 @@ function updateHud() {
   if (arrest.active) hint = 'Acompanhe a ocorrência até a Delegacia...';
   else if (G.started && bed && !nightNow()) hint = 'Só dá para dormir à noite';
   else if (showSl) hint = 'Toque em DORMIR (ou tecla Z) para dormir até de manhã';
-  else if (showWeaponShop) hint = 'Vendinha de armas: toque em VENDINHA para comprar armas.';
+  else if (showWeaponShop) hint = 'Toque em COMPRAR para escolher suas armas.';
   else if (showFaction) hint = 'Você encontrou uma facção! Toque em ENTRAR ou aperte E.';
   else if (G.started && !G.mounted && nearBike()) hint = 'Toque em MONTAR (ou tecla E) para subir na moto';
   else if (G.started && !G.mounted && nearGarage() && !G.panel) hint = 'Toque em GARAGEM para trocar de moto ou de capacete';
@@ -2657,11 +2653,15 @@ window.addEventListener('keydown', function (e) { if (e.code === 'KeyF') toggleF
 
 /* ---------- casa: porta, luz interna e sono ---------- */
 var homeDoorAng = 0, sleepT = 0, sleepBed = null, elFade = $('fade'), bSleep = $('bSleep'), bWeaponShop=$('bWeaponShop');
-function weaponShopInside(){return !G.mounted&&P.x>92.8&&P.x<108.2&&P.z>17.0&&P.z<31.5;}
-function nearWeaponShop(){var w=LM.filter(function(l){return l.name==='Vendinha de Armas';})[0];return !!w&&!G.mounted&&Math.hypot(P.x-w.tx,P.z-w.tz)<9;}
-function nearShopDoor(){return !G.mounted&&!weaponShopInside()&&Math.hypot(P.x-100.5,P.z-15.8)<4.2;}
-function nearShopCounter(){return weaponShopInside()&&Math.hypot(P.x-100.5,P.z-26.5)<4.2;}
-function useWeaponShop(){if(weaponShopInside()){if(nearShopCounter())openPanel('weapons','world');else if(P.z<19.2){if(shopDoor)shopDoor.rotation.y=0;P.x=100.5;P.z=13.8;P.h=Math.PI;say('Você saiu da vendinha',1.5);}return;}if(nearShopDoor()){if(shopDoor)shopDoor.rotation.y=-Math.PI/2;P.x=100.5;P.z=18.2;P.h=0;CAM.yaw=0;say('Você entrou na vendinha',1.5);}}
+function shopLocation(){var w=LM.filter(function(l){return l.name==='Vendinha de Armas';})[0];return w||{cx:252.5,cz:100.5};}
+function weaponShopInside(){var w=shopLocation();return !G.mounted&&P.x>w.cx-7.5&&P.x<w.cx+7.5&&P.z>w.cz-7.2&&P.z<w.cz+7.5;}
+function nearWeaponShop(){var w=shopLocation();return !G.mounted&&Math.hypot(P.x-w.cx,P.z-(w.cz-8.2))<4.2;}
+function nearShopDoor(){return !G.mounted&&!weaponShopInside()&&nearWeaponShop();}
+function nearShopCounter(){var w=shopLocation();return weaponShopInside()&&Math.hypot(P.x-w.cx,P.z-(w.cz-0.2))<4.2;}
+function useWeaponShop(){if(nearShopCounter())openPanel('weapons','world');}
+function updateShopDoor(dt){if(!shopDoor)return;var w=shopLocation(),px=G.mounted?B.x:P.x,pz=G.mounted?B.z:P.z,open=!G.mounted&&Math.hypot(px-w.cx,pz-(w.cz-8.2))<3.4;shopDoor.rotation.y+=( (open?-Math.PI/2:0)-shopDoor.rotation.y)*Math.min(1,dt*7);}
+var shopVendorDir=1,shopVendorWait=0;
+function updateShopVendor(dt){if(!shopVendor||!shopVendor.g)return;var w=shopLocation(),z=w.cz+4.2,x=w.cx+shopVendorDir*2.35,dx=x-shopVendor.g.position.x,dz=z-shopVendor.g.position.z,d=Math.hypot(dx,dz);if(shopVendorWait>0){shopVendorWait-=dt;animatePerson(shopVendor,0,dt,false);return;}if(d<0.12){shopVendorDir*=-1;shopVendorWait=0.45;animatePerson(shopVendor,0,dt,false);return;}var step=Math.min(d,1.15*dt);shopVendor.g.position.x+=dx/d*step;shopVendor.g.position.z+=dz/d*step;shopVendor.g.rotation.y=Math.atan2(dx,dz);animatePerson(shopVendor,1.15,dt,false);}
 function inHouse(x, z) { return x > 11 && x < 27 && z > 14 && z < 26; }
 function nightNow() { return lumAt(G.hour) < 0.15; }
 function nearBed() {
@@ -3281,7 +3281,7 @@ function frame(now) {
   syncBike(dt);
   if (wasArmed && !G.armed) { if (G.runWd > G.bestWd) { G.bestWd = G.runWd; save(); } G.runWd = 0; }
   wasArmed = G.armed; updateDoor(dt); updateHome(dt);
-  updateSignals(); updateRedLight(dt); updateDistrict(); updateCars(dt); updatePeds(dt); updatePolice(dt); updateFactionCombat(dt); updateGameAudio(dt); updateBeach(dt); updateCoins(dt); updateMission(); updateSky(dt); updateCamera(dt);
+  updateSignals(); updateRedLight(dt); updateDistrict(); updateCars(dt); updatePeds(dt); updatePolice(dt); updateFactionCombat(dt); updateShopDoor(dt); updateShopVendor(dt); updateGameAudio(dt); updateBeach(dt); updateCoins(dt); updateMission(); updateSky(dt); updateCamera(dt);
   netTick(dt);
   renderer.render(scene, camera);
   updateHud(); drawMini();
