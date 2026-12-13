@@ -819,8 +819,9 @@ function buildMedians(M) { // canteiro central com palmeiras nas avenidas
     k = AVENUES[ai];
     for (q = 0; q < NR - 1; q++) {
       a0 = rc(q) + 10; a1 = rc(q + 1) - 10; mid = (a0 + a1) / 2; hl = (a1 - a0) / 2;
-      M.box(mid, 0.11, rc(k), hl, 0.11, 1.0, C('#d0d2da'), true); M.flat(mid, 0.23, rc(k), hl - 0.2, 0.75, C('#5fc060'));
-      M.box(rc(k), 0.11, mid, 1.0, 0.11, hl, C('#d0d2da'), true); M.flat(rc(k), 0.23, mid, 0.75, hl - 0.2, C('#5fc060'));
+      /* Removidas as faixas verdes dos canteiros junto às pistas. */
+      M.box(mid, 0.11, rc(k), hl, 0.11, 1.0, C('#d0d2da'), true);
+      M.box(rc(k), 0.11, mid, 1.0, 0.11, hl, C('#d0d2da'), true);
       n = Math.floor((a1 - a0) / 18);
       /* Árvores centrais removidas para liberar as pistas. */
     }
@@ -2079,6 +2080,17 @@ function buildFactionMarkers(){
   var c=document.createElement('canvas');c.width=512;c.height=128;var ctx=c.getContext('2d');ctx.fillStyle=f.hex;ctx.fillRect(0,0,512,128);ctx.fillStyle=f.id==='TDB'?'#171717':'#ffffff';ctx.font='bold 64px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(f.id,256,65);
   var tex=new THREE.CanvasTexture(c),label=new THREE.Mesh(new THREE.PlaneGeometry(3.45,0.86),new THREE.MeshBasicMaterial({map:tex}));label.position.set(0,3.05,0.101);g.add(label);
   g.position.set(f.x,0,f.z);scene.add(g);factionObjects.push(g);
+  /* Pichação da sigla da facção no muro de contenção da favela. */
+  var paint=document.createElement('canvas');paint.width=512;paint.height=192;
+  var pg=paint.getContext('2d');pg.clearRect(0,0,512,192);
+  pg.save();pg.translate(256,96);pg.rotate(-0.035);
+  pg.font='900 italic 142px Arial Black, Arial';pg.textAlign='center';pg.textBaseline='middle';
+  pg.lineJoin='round';pg.strokeStyle='rgba(20,15,15,0.85)';pg.lineWidth=18;pg.strokeText(f.id,0,0);
+  pg.fillStyle=f.hex;pg.fillText(f.id,0,0);pg.restore();
+  var paintTex=new THREE.CanvasTexture(paint);
+  var paintMesh=new THREE.Mesh(new THREE.PlaneGeometry(4.2,1.65),new THREE.MeshBasicMaterial({map:paintTex,transparent:true,depthWrite:false,side:THREE.DoubleSide}));
+  paintMesh.position.set(f.x+26.72,2.65,f.z);
+  paintMesh.rotation.y=-Math.PI/2;scene.add(paintMesh);
  });
 }
 buildFactionMarkers();
