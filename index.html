@@ -291,7 +291,7 @@ var wetSand=new THREE.Mesh(new THREE.PlaneGeometry(6,60),new THREE.MeshStandardM
 wetSand.rotation.x=-Math.PI/2;wetSand.position.set(-108,0.095,-38);scene.add(wetSand);
 var shallowSea=new THREE.Mesh(new THREE.PlaneGeometry(6,60),new THREE.MeshStandardMaterial({color:0x238fc4,roughness:0.18,metalness:0.08,transparent:true,opacity:0.94}));
 shallowSea.rotation.x=-Math.PI/2;shallowSea.position.set(-102,0.105,-38);scene.add(shallowSea);
-var waterTex=noiseTex('#147f98',['rgba(120,225,225,0.22)','rgba(0,35,75,0.22)','rgba(255,255,255,0.16)'],128,41);waterTex.repeat.set(5,9);
+var waterTex=noiseTex('#176fb5',['rgba(115,205,255,0.20)','rgba(0,35,105,0.24)','rgba(225,245,255,0.14)'],128,41);waterTex.repeat.set(5,9);
 var waterBump=noiseTex('#808080',['#666666','#999999','#b0b0b0'],128,43);waterBump.repeat.set(5,9);
 var seaGeo=new THREE.PlaneGeometry(15,60,48,150);
 var seaMat=new THREE.MeshPhongMaterial({map:waterTex,bumpMap:waterBump,bumpScale:0.3,color:0x258fca,specular:0xd8f5ff,shininess:150,side:THREE.DoubleSide});
@@ -995,7 +995,7 @@ function animatePerson(pp, speed, dt, air) {
     h.rotation.z = -body.rotation.z * 0.6;
   }
 }
-function animateSwim(pp,dt,moving){var t=pp.an.t,rate=moving?1:0.45,w=Math.sin(t*5.2)*0.58*rate,k=Math.sin(t*5.2+Math.PI)*0.42*rate;pp.armL.rotation.x=-1.05+w;pp.armR.rotation.x=-1.05-w;pp.armL.rotation.z=-0.28+Math.sin(t*5.2+1)*0.18;pp.armR.rotation.z=0.28-Math.sin(t*5.2+1)*0.18;pp.legL.rotation.x=k;pp.legR.rotation.x=-k;pp.body.rotation.x=0.08+Math.sin(t*5.2)*0.035;pp.body.position.y=0.025+Math.sin(t*5.2)*0.025;for(var i=0;i<pp.heads.length;i++){pp.heads[i].rotation.x=-0.04;}}
+function animateSwim(pp,dt,moving){var t=pp.an.t,rate=moving?1:0.35,cycle=t*4.4;pp.armL.rotation.x=-0.25+Math.sin(cycle)*1.05*rate;pp.armR.rotation.x=-0.25+Math.sin(cycle+Math.PI)*1.05*rate;pp.armL.rotation.z=-0.42+Math.cos(cycle)*0.20;pp.armR.rotation.z=0.42-Math.cos(cycle+Math.PI)*0.20;pp.legL.rotation.x=Math.sin(cycle+Math.PI)*0.48*rate;pp.legR.rotation.x=Math.sin(cycle)*0.48*rate;pp.body.rotation.x=0.02+Math.sin(cycle*2)*0.025;pp.body.position.y=0.02+Math.sin(cycle*2)*0.025;for(var i=0;i<pp.heads.length;i++){pp.heads[i].rotation.x=-0.12;}}
 function resetPose(pp) {
   pp.body.position.set(0, 0, 0); pp.body.rotation.set(0, 0, 0);
   pp.legL.rotation.set(0, 0, 0); pp.legR.rotation.set(0, 0, 0); pp.armL.rotation.set(0, 0, 0); pp.armR.rotation.set(0, 0, 0);
@@ -2364,7 +2364,7 @@ function updateFoot(dt) {
   var inBeachWater=updateBeachFootAudio(dt,moving);
   animatePerson(pl, P.speed, dt, P.y > 0.05);
   if(inBeachWater)animateSwim(pl,dt,moving);
-  pl.g.position.set(P.x, P.y-(inBeachWater?0.85:0), P.z); pl.g.rotation.y = P.h;
+  pl.g.position.set(P.x, P.y-(inBeachWater?0.85:0), P.z); pl.g.rotation.x=inBeachWater?-1.28:0; pl.g.rotation.y = P.h;
 }
 function updateRide(dt) {
   var y = jy(), x = jx();
@@ -2963,11 +2963,13 @@ function playBeachNoise(duration,cutoff,volume){
 }
 function playBeachStep(){playBeachNoise(0.18,1450,0.28);playTone(125,0.12,'sine',0.10,78);}
 function playWaterSplash(){playBeachNoise(0.48,2600,0.24);playTone(360,0.24,'sine',0.08,105);playTone(210,0.36,'triangle',0.055,85);}
-var beachStepTimer=0,beachWasInWater=false;
+var beachStepTimer=0,beachWasInWater=false,waterSoundTimer=0;
 function updateBeachFootAudio(dt,moving){
  var x=P.x,z=P.z,inWater=x>=BEACH.waterStart&&x<=BEACH.maxX&&z>=BEACH.minZ&&z<=BEACH.maxZ;
  var onSand=x>=BEACH.minX&&x<BEACH.sandEnd&&z>=BEACH.minZ&&z<=BEACH.maxZ;
- if(inWater&&!beachWasInWater)playWaterSplash();
+ if(inWater&&!beachWasInWater){playWaterSplash();waterSoundTimer=0;}
+ if(inWater&&moving){waterSoundTimer-=dt;if(waterSoundTimer<=0){playBeachNoise(0.42,1900,0.16);playTone(185,0.20,'sine',0.035,115);waterSoundTimer=0.58;}}
+ if(!inWater)waterSoundTimer=0;
  beachWasInWater=inWater;
  if(onSand&&moving&&P.y<=0.05){beachStepTimer-=dt;if(beachStepTimer<=0){playBeachStep();beachStepTimer=0.42;}}
  else beachStepTimer=0;
