@@ -246,7 +246,7 @@ io.on('connection', (socket) => {
   // Chat publico: mensagens curtas enviadas somente para jogadores conectados.
   socket.on('chat:send', (value) => {
     if (!me || typeof value !== 'string' || !okMisc()) return;
-    const text = value.replace(/[<>]/g, '').replace(/\\s+/g, ' ').trim().slice(0, 240);
+    const text = value.replace(/[<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 240);
     if (!text) return;
     io.emit('chat:message', { name: me.name, text, at: Date.now() });
   });
