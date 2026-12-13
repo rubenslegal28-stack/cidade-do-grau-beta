@@ -284,13 +284,13 @@ grassTex.repeat.set(240, 240);
 var ground = new THREE.Mesh(new THREE.PlaneGeometry(2400, 2400), new THREE.MeshLambertMaterial({ map: grassTex }));
 ground.rotation.x = -Math.PI / 2; ground.position.y = -0.05; ground.receiveShadow = true; scene.add(ground);
 /* Praia tropical fora da malha urbana: areia em camadas, mar azul profundo e ondas animadas */
-var beachSand=new THREE.Mesh(new THREE.PlaneGeometry(330,720),new THREE.MeshStandardMaterial({color:0xe8d19b,roughness:0.92}));beachSand.rotation.x=-Math.PI/2;beachSand.position.set(430,0.015,-180);beachSand.receiveShadow=true;scene.add(beachSand);
-var wetSand=new THREE.Mesh(new THREE.PlaneGeometry(90,720),new THREE.MeshStandardMaterial({color:0xc6b58c,roughness:0.34,metalness:0.08}));wetSand.rotation.x=-Math.PI/2;wetSand.position.set(625,0.025,-180);scene.add(wetSand);
+var beachSand=new THREE.Mesh(new THREE.PlaneGeometry(200,720),new THREE.MeshStandardMaterial({color:0xe8d19b,roughness:0.92}));beachSand.rotation.x=-Math.PI/2;beachSand.position.set(500,0.015,-180);beachSand.receiveShadow=true;scene.add(beachSand);
+var wetSand=new THREE.Mesh(new THREE.PlaneGeometry(80,720),new THREE.MeshStandardMaterial({color:0xc6b58c,roughness:0.34,metalness:0.08}));wetSand.rotation.x=-Math.PI/2;wetSand.position.set(640,0.025,-180);scene.add(wetSand);
 var seaGeo=new THREE.PlaneGeometry(1500,1200,70,56);var seaPos=seaGeo.attributes.position;
 for(var wi=0;wi<seaPos.count;wi++)seaPos.setZ(wi,0);
 var seaMat=new THREE.MeshPhongMaterial({color:0x087fa7,specular:0xb8f5ff,shininess:110,transparent:true,opacity:0.94,side:THREE.DoubleSide});
-var sea=new THREE.Mesh(seaGeo,seaMat);sea.rotation.x=-Math.PI/2;sea.position.set(1450,-0.18,-180);sea.receiveShadow=false;scene.add(sea);
-var foamLines=[];for(var fo=0;fo<7;fo++){var fg=new THREE.Mesh(new THREE.PlaneGeometry(2.5,520),new THREE.MeshBasicMaterial({color:0xe8fbff,transparent:true,opacity:0.23,side:THREE.DoubleSide}));fg.rotation.x=-Math.PI/2;fg.position.set(655+fo*18,0.04,-180);scene.add(fg);foamLines.push(fg);}
+var sea=new THREE.Mesh(seaGeo,seaMat);sea.rotation.x=-Math.PI/2;sea.position.set(1420,-0.18,-180);sea.receiveShadow=false;scene.add(sea);
+var foamLines=[];for(var fo=0;fo<7;fo++){var fg=new THREE.Mesh(new THREE.PlaneGeometry(2.5,520),new THREE.MeshBasicMaterial({color:0xe8fbff,transparent:true,opacity:0.23,side:THREE.DoubleSide}));fg.rotation.x=-Math.PI/2;fg.position.set(680+fo*18,0.04,-180);scene.add(fg);foamLines.push(fg);}
 function updateBeach(dt){var t=performance.now()*0.001,pos=sea.geometry.attributes.position;for(var i=0;i<pos.count;i++){var x=pos.getX(i),y=pos.getY(i);pos.setZ(i,Math.sin(x*0.035+t*1.45)*0.62+Math.sin(y*0.052-t*1.1)*0.32+Math.sin((x+y)*0.018+t*0.7)*0.38);}pos.needsUpdate=true;sea.geometry.computeVertexNormals();for(var j=0;j<foamLines.length;j++){foamLines[j].position.x=650+j*18+Math.sin(t*0.8+j)*2;foamLines[j].material.opacity=0.12+0.12*(0.5+0.5*Math.sin(t*2+j));}}
 (function () {
   var mm = new THREE.MeshLambertMaterial({ color: 0xcdb892 });
@@ -1409,7 +1409,9 @@ function updateCars(dt) {
     c.g.visible = Math.abs(cx - tx) + Math.abs(cz - tz) < 300;
     c.g.rotation.y = c.axis === 0 ? (c.dir > 0 ? Math.PI / 2 : -Math.PI / 2) : (c.dir > 0 ? 0 : Math.PI);
     /* Carros que furam o vermelho podem atropelar quem está na faixa */
-    if (c.reckless && c.v > 7 && sst === 'R' && pedestrianScreamCooldown <= 0 && Math.random() < 0.000006) {
+    var crossIdx=clamp(Math.round(c.pos/BP)+RZ,0,NR-1);
+    var redAtCross=Math.abs(c.pos-rc(crossIdx))<14 && lightFor(c.axis,c.axis===0?crossIdx:c.k,c.axis===0?c.k:crossIdx)==='R';
+    if (c.reckless && c.v > 7 && redAtCross && pedestrianScreamCooldown <= 0 && Math.random() < 0.000006) {
       for (var pi = 0; pi < crosswalkPeds.length; pi++) {
         var walker = crosswalkPeds[pi]; if (walker.downT > 0) continue;
         var wx = walker.lat, wz = walker.pos;
@@ -1547,7 +1549,7 @@ for (var cg = 0; cg < 9; cg++) {
 }
 /* Pedestres atravessando nas faixas das esquinas */
 var crosswalkPeds = [];
-var ambulanceState = {active:false, phase:'idle', x:0, z:0, targetX:0, targetZ:0, hospitalX:430, hospitalZ:320, victim:null, timer:0, group:null, lightA:null, lightB:null};
+var ambulanceState = {active:false, phase:'idle', x:0, z:0, targetX:0, targetZ:0, hospitalX:430, hospitalZ:342, victim:null, timer:0, group:null, lightA:null, lightB:null};
 var hospitalGroup = new THREE.Group();
 addBox(hospitalGroup,mat('#f1f5f9'),20,11,16,0,5.5,0);
 addBox(hospitalGroup,mat('#dbeafe'),20.4,1.2,16.4,0,11.1,0);
@@ -1555,10 +1557,7 @@ addBox(hospitalGroup,mat('#2563eb'),4.2,5.5,0.3,0,5.6,8.15);
 addBox(hospitalGroup,mat('#ffffff'),1.1,4.2,0.34,0,5.8,8.35);
 addBox(hospitalGroup,mat('#ffffff'),4.2,1.1,0.34,0,5.8,8.36);
 addBox(hospitalGroup,mat('#dc2626'),6,0.8,0.35,0,12.1,8.4);
-hospitalGroup.position.set(ambulanceState.hospitalX,0,ambulanceState.hospitalZ);shade(hospitalGroup);scene.add(hospitalGroup);
-var hospitalSign=document.createElement('div');
-hospitalSign.textContent='HOSPITAL';hospitalSign.style.cssText='position:absolute;z-index:5;left:50%;top:12px;transform:translateX(-50%);padding:5px 10px;background:#fff;color:#b91c1c;font:900 13px Arial;border-radius:6px;pointer-events:none;';
-$('stage').appendChild(hospitalSign);
+hospitalSign DOM remove
 for (var cw = 0; cw < 18; cw++) {
   var ci = Math.floor(rnd(1, NR - 1)), cj = Math.floor(rnd(1, NR - 1));
   var cp = makePerson(pick(SHIRTS), pick(SKINS), null); scene.add(cp.g); shade(cp.g);
