@@ -724,39 +724,11 @@ function lakeBlock(M, r, bi, bj) {
   }
   edgeProps(M, r, cx, cz);
 }
-function favelaBlock(M, r, bi, bj) {
-  var cx=bc(bi), cz=bc(bj), colors=['#c96b45','#e6b84e','#4d91b9','#d77b9c','#7aa66b','#d8d0b8','#b75b43','#8b78b5'], i, x, z, w, d, h, base, col;
-  /* Duas casas por quarteirão, agrupadas em uma única malha para não pesar. */
-  for(i=0;i<2;i++) {
-    x=cx+(i===0?-12:12)+rnd(-1.2,1.2);
-    z=cz+(i===0?-10:10)+rnd(-1.2,1.2);
-    base=Math.max(0,(bi+bj-4)*0.34)+(i*0.65);
-    w=7.0+r()*0.8; d=7.0+r()*0.8; h=3.6+r()*0.7; col=C(pick(colors));
-    /* Fundação em degraus para formar a subida do morro sem mexer nas ruas. */
-    if(base>0.2) M.box(x,base/2,z,w+0.5,base/2,d+0.5,C('#887d70'),true);
-    M.box(x,base+h/2,z,w,h/2,d,col,true);
-    M.box(x,base+h+0.12,z,w+0.15,0.22,d+0.15,C('#77736e'),true);
-    M.box(x-w*0.22,base+1.0,z-d-0.045,0.82,1.0,0.08,C('#49352d'),true);
-    M.box(x+w*0.22,base+2.35,z-d-0.05,1.2,0.85,0.08,C('#9dd7e8'),true);
-    boxes.push({minX:x-w-0.4,maxX:x+w+0.4,minZ:z-d-0.4,maxZ:z+d+0.4});
-  }
-  /* Escadaria curta em cada quarteirão, mantendo o piso das ruas livre. */
-  for(i=0;i<4;i++) M.box(cx+25,0.12+i*0.28,cz-12+i*4.2,2.2,0.12,2.2,C('#aaa49a'),true);
-  if((bi+bj)%3===0) {
-    M.box(cx-25,4.0,cz-25,0.16,4.0,0.16,C('#51483d'),true);
-    M.box(cx-24.2,7.8,cz-25,1.8,0.08,0.08,C('#292b30'),true);
-  }
-}
 function buildBlock(bi, bj) {
   var kind = KIND[bi][bj], ci = Math.floor(bi / 2) * 5 + Math.floor(bj / 2);
   WM = WMc[ci] || (WMc[ci] = new Mesher()); WLM = WLMc[ci] || (WLMc[ci] = new Mesher());
-  var landmarkBlock = LM.some(function(l){ return l.bi === bi && l.bj === bj; });
-  if (kind === 'park' || landmarkBlock) { buildCoreBlock(bi, bj); return; }
+  if (kind === 'centro' || kind === 'park') { buildCoreBlock(bi, bj); return; }
   var M = new Mesher(), cx = bc(bi), cz = bc(bj), r = rng(5000 + bi * 53 + bj * 29);
-  M.box(cx, 0.04, cz, 30, 0.04, 30, C('#a99b83'), true);
-  favelaBlock(M, r, bi, bj);
-  M.mesh({ noCast: true });
-  return;
   M.box(cx, 0.04, cz, 30, 0.04, 30, C(SLABC[kind]), true);
   if (kind === 'subur_q') quadLots(M, r, bi, bj, { tower: 0, wLo: 6.5, wVar: 3, hLo: 4.2, hVar: 1.4, tLo: 10, tVar: 6, pal: housePal });
   else if (kind === 'subur_a') alleyBlock(M, r, bi, bj);
