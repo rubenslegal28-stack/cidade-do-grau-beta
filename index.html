@@ -446,7 +446,7 @@ function addLamp(M, x, z) {
 }
 var HOME = { gx: 32, gz: 19, dx: 32, dz: 13 };
 var doorMesh = null, doorBox = null, homeDoor = null, homeDoorBox = null;
-var BEDS = [{ x: 14.0, z: 23.43, wx: 15.57, wz: 22.34 }, { x: 19.78, z: 23.35, wx: 18.22, wz: 22.34 }];
+var BEDS = [{ x: 13.945, z: 23.91, wx: 15.05, wz: 22.69 }, { x: 19.897, z: 23.85, wx: 18.10, wz: 22.69 }];
 var houseAmb = 0;
 function ibox(M, cx, cy, cz, hx, hy, hz, col, solid) {
   M.box(cx, cy, cz, hx, hy, hz, col, true);
@@ -507,7 +507,7 @@ function hipRoof(M, x0, x1, z0, z1, y, h, col) {
 }
 function buildHome(M, r) {
   /* Redução uniforme da casa: registra apenas a geometria e colisões desta construção. */
-  var homeVertexStart=M.p.length, homeBoxStart=boxes.length, homeScale=0.78, homeHeight=0.88;
+  var homeVertexStart=M.p.length, homeBoxStart=boxes.length, homeScale=1.15, homeHeight=1.08;
   /* Casa do jogador: barraco simples de favela, sem garagem. */
   var wall=C('#92745f'), patch=C('#5c5148'), roofCol=C('#55504a'), doorCol=C('#49352d');
   buildInterior(M);
@@ -2680,7 +2680,7 @@ function useWeaponShop(){if(nearShopCounter())openPanel('weapons','world');}
 function updateShopDoor(dt){if(!shopDoor)return;var w=shopLocation(),px=G.mounted?B.x:P.x,pz=G.mounted?B.z:P.z,open=!G.mounted&&Math.hypot(px-w.cx,pz-(w.cz-8.2))<3.4;shopDoor.rotation.y+=( (open?-Math.PI/2:0)-shopDoor.rotation.y)*Math.min(1,dt*7);}
 var shopVendorDir=1,shopVendorWait=0;
 function updateShopVendor(dt){if(!shopVendor||!shopVendor.g)return;var w=shopLocation(),z=w.cz+4.2,x=w.cx+shopVendorDir*2.35,dx=x-shopVendor.g.position.x,dz=z-shopVendor.g.position.z,d=Math.hypot(dx,dz);if(shopVendorWait>0){shopVendorWait-=dt;animatePerson(shopVendor,0,dt,false);return;}if(d<0.12){shopVendorDir*=-1;shopVendorWait=0.45;animatePerson(shopVendor,0,dt,false);return;}var step=Math.min(d,1.15*dt);shopVendor.g.position.x+=dx/d*step;shopVendor.g.position.z+=dz/d*step;shopVendor.g.rotation.y=Math.atan2(dx,dz);animatePerson(shopVendor,1.15,dt,false);}
-function inHouse(x, z) { return x > 12.6 && x < 25.4 && z > 15.1 && z < 24.9; }
+function inHouse(x, z) { return x > 9.8 && x < 28.2 && z > 12.2 && z < 27.8; }
 function nightNow() { return lumAt(G.hour) < 0.15; }
 function nearBed() {
   if (G.mounted || G.sleeping) return null;
@@ -2707,12 +2707,12 @@ function updateSleep(dt) {
   }
 }
 function updateHome(dt) {
-  var px = G.mounted ? B.x : P.x, pz = G.mounted ? B.z : P.z, near = Math.hypot(px - 19, pz - 14.2) < 2.8;
+  var px = G.mounted ? B.x : P.x, pz = G.mounted ? B.z : P.z, near = Math.hypot(px - 19, pz - 16.2) < 3.0;
   homeDoorAng = 0;
   var inside = !G.mounted && inHouse(px, pz);
-  var inBathroom = !G.mounted && px > 22.4 && px < 24.9 && pz > 20.6 && pz < 24.2;
+  var inBathroom = !G.mounted && px > 22.6 && px < 27.3 && pz > 20.7 && pz < 26.3;
   mirrorAvatar.visible = inBathroom;
-  if (inBathroom) { mirrorAvatar.position.set(46.6 - P.x, P.y, 20.59); mirrorAvatar.rotation.set(pl.g.rotation.x, -P.h, pl.g.rotation.z); }
+  if (inBathroom) { mirrorAvatar.position.set(50.76 - P.x, P.y, 23.45); mirrorAvatar.rotation.set(pl.g.rotation.x, -P.h, pl.g.rotation.z); }
   var target = inside ? (nightNow() ? 0.7 : 0.3) : 0;
   houseAmb += (target - houseAmb) * Math.min(1, dt * 4);
 }
@@ -2721,10 +2721,10 @@ var doorK = 1, wasArmed = false, perf = { t: 0, n: 0, skip: 120 };
 function updateDoor(dt) {
   if (!doorMesh) return;
   var px = G.mounted ? B.x : P.x, pz = G.mounted ? B.z : P.z;
-  var open = !G.mounted && Math.hypot(px - 19, pz - 17.43) < 2.5;
+  var open = !G.mounted && Math.hypot(px - 19, pz - 16.2) < 2.8;
   doorK += ((open ? 0.06 : 1) - doorK) * Math.min(1, dt * 5);
   doorMesh.rotation.y = (1 - doorK) * -1.35;
-  doorBox.minX = doorK < 0.5 ? 1e6 : 18.30; doorBox.maxX = doorBox.minX + 1.40;
+  doorBox.minX = doorK < 0.5 ? 1e6 : 17.965; doorBox.maxX = doorBox.minX + 2.07; doorBox.minZ=16.02; doorBox.maxZ=16.40;
 }
 function resize() {
   var w = stage.clientWidth, h = stage.clientHeight;
