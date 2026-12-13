@@ -3021,15 +3021,22 @@ function updateAmbulance(dt) {
 var npcVoiceTimer=2.5;
 var npcVoiceLines=['E aí, beleza?','Tá sabendo da novidade?','Hoje a cidade tá movimentada.','Bora dar uma volta?','Cuidado com essa moto!','Rapaz, que calor hoje.','Você viu aquilo ali?','Depois a gente se fala.','Tudo certo por aqui?','Vamos ficar por aqui mesmo.','Que movimento é esse hoje?','Olha a moto passando!','Vou ali e já volto.','Rapaz, tô com fome.','Você mora por aqui?','Essa praia tá cheia hoje.','Bora dar um rolê?','Fica esperto no trânsito!','Que dia bonito, hein?','Até mais, parceiro!'];
 function speakNearbyNpc(distance, gender){
-  if(!window.speechSynthesis||!window.SpeechSynthesisUtterance||distance>25||window.speechSynthesis.speaking)return;
+  if(!window.speechSynthesis||!window.SpeechSynthesisUtterance||distance>4.5||window.speechSynthesis.speaking)return;
   gender=gender||'male';
   var msg=new SpeechSynthesisUtterance(pick(npcVoiceLines));msg.lang='pt-BR';
-  msg.rate=gender==='female'?rnd(0.94,1.08):rnd(0.86,1.00);
-  msg.pitch=gender==='female'?rnd(1.08,1.32):rnd(0.78,0.98);
-  msg.volume=clamp(1-distance/29,0.12,0.9);
-  var voices=window.speechSynthesis.getVoices(),pt=voices.filter(function(v){return /^pt(-|_)?BR$/i.test(v.lang)||/portugu[eê]s.*brasil/i.test(v.name);});
-  var genderVoices=pt.filter(function(v){return gender==='female'?/female|femin|woman|maria|luciana|camila|fernanda|female/i.test(v.name):/male|mascul|man|daniel|ricardo|felipe/i.test(v.name);});
-  if(genderVoices.length)msg.voice=genderVoices[Math.floor(Math.random()*genderVoices.length)];else if(pt.length)msg.voice=pt[Math.floor(Math.random()*pt.length)];
+  msg.rate=gender==='female'?rnd(0.91,1.01):rnd(0.88,0.97);
+  msg.pitch=gender==='female'?rnd(1.12,1.28):rnd(0.62,0.78);
+  msg.volume=clamp(1-distance/5.2,0.28,0.92);
+  var voices=window.speechSynthesis.getVoices();
+  var pt=voices.filter(function(v){return /^pt(-|_)?BR/i.test(v.lang)||/portugu[eê]s.*brasil/i.test(v.name);});
+  var maleNames=/male|mascul|man|homem|masculino|daniel|ricardo|felipe|antonio|carlos|jorge|paulo|bruno|male_/i;
+  var femaleNames=/female|femin|woman|mulher|feminino|maria|luciana|camila|fernanda|female_/i;
+  var genderVoices=pt.filter(function(v){return gender==='female'?femaleNames.test(v.name):maleNames.test(v.name);});
+  if(genderVoices.length)msg.voice=genderVoices[Math.floor(Math.random()*genderVoices.length)];
+  else if(pt.length){
+    var safe=pt.filter(function(v){return gender==='male'?!femaleNames.test(v.name):!maleNames.test(v.name);});
+    if(safe.length)msg.voice=safe[Math.floor(Math.random()*safe.length)];
+  }
   try{window.speechSynthesis.speak(msg);}catch(e){}
 }
 function updateGameAudio(dt) {
@@ -3041,7 +3048,7 @@ function updateGameAudio(dt) {
   for(i=0;i<peds.length;i++){
     p=peds[i];if(!p||p.medicalState||p.downT>0||!p.m||!p.m.g.visible)continue;
     x=p.axis===0?p.pos:p.lat;z=p.axis===0?p.lat:p.pos;d=Math.hypot(tx-x,tz-z);
-    if(d<25){nearby.push({distance:d,gender:p.m.gender||'male'});if(d<nearNpc)nearNpc=d;}
+    if(d<4.5){nearby.push({distance:d,gender:p.m.gender||'male'});if(d<nearNpc)nearNpc=d;}
   }
   /* Também inclui todos os integrantes dos grupos de conversa. */
   for(i=0;i<chatGroups.length;i++)for(j=0;j<chatGroups[i].length;j++){
