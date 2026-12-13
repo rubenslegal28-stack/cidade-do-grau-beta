@@ -1931,8 +1931,6 @@ function updatePolice(dt) {
   for (var i = 0; i < policeUnits.length; i++) {
     var u = policeUnits[i], chaseSpeed = 12 + wantedLevel * 2.4;
     u.repath -= dt;
-    if (!u.path || u.repath <= 0) { u.repath = 0.5; routeUnitTo(u, tx, tz); }
-    policeDrive(u, dt, chaseSpeed);
     u.phase += dt * 12;
     u.g.children[u.g.children.length - 2].visible = Math.sin(u.phase) > 0;
     u.g.children[u.g.children.length - 1].visible = Math.sin(u.phase) <= 0;
