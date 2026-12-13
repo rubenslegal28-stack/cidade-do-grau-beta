@@ -735,16 +735,6 @@ function lakeBlock(M, r, bi, bj) {
 function favelaBlock(M, r, bi, bj) {
   var cx = bc(bi), cz = bc(bj), sx, sz, row, col;
   var colors = ['#b85c38','#d47b45','#e0b45a','#d65d4e','#8eaa83','#d5c2a1','#a85d4b','#e39a58'];
-  /* Grafites grandes nas fachadas das casas espalhadas por todos os quarteirões da favela. */
-  var tags = ['TDB','EFP','TDN'], tag = tags[(bi * 3 + bj) % tags.length];
-  var gc = document.createElement('canvas'); gc.width = 512; gc.height = 192;
-  var gx = gc.getContext('2d');
-  gx.clearRect(0,0,512,192); gx.save(); gx.translate(256,96); gx.rotate(-0.07);
-  gx.font = '900 italic 150px Arial Black, Arial'; gx.textAlign = 'center'; gx.textBaseline = 'middle';
-  gx.lineJoin = 'round'; gx.strokeStyle = 'rgba(15,12,10,0.95)'; gx.lineWidth = 22; gx.strokeText(tag,0,0);
-  gx.fillStyle = tag === 'TDB' ? '#f2f2f2' : (tag === 'EFP' ? '#25d366' : '#242424');
-  gx.fillText(tag,0,0); gx.restore();
-  var graffitiMat = new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(gc),transparent:true,side:THREE.DoubleSide,depthWrite:false});
   M.box(cx, 0.04, cz, 30, 0.04, 30, C('#9a8065'), true);
   /* Vielas estreitas e pequenas escadarias entre as casas */
   M.flat(cx, 0.10, cz, 2.1, 30, C('#68645f'));
@@ -755,16 +745,6 @@ function favelaBlock(M, r, bi, bj) {
     var color = C(colors[Math.floor(r() * colors.length)]);
     M.box(x, h / 2 + 0.12, z, w, h / 2, d, color, true);
     M.box(x, h + 0.28, z, w + 0.18, 0.16, d + 0.18, C(r() < 0.55 ? '#77736b' : '#9b9284'), true);
-    /* Manchas de umidade e pichações nas paredes voltadas para a viela. */
-    M.box(x + sx * (w + 0.055), 1.45, z - sz * 0.4, 0.06, 0.32, 1.15, C('#5b5048'), false);
-    M.box(x + sx * (w + 0.06), 2.25, z + sz * 0.25, 0.06, 0.13, 1.0, C('#d84c79'), false);
-    M.box(x + sx * (w + 0.06), 1.95, z + sz * 0.25, 0.06, 0.48, 0.13, C('#e3bd3e'), false);
-    M.box(x - sx * (w + 0.06), 2.65, z - sz * 0.3, 0.06, 0.12, 0.9, C('#38a69e'), false);
-    /* Adesivo grande aplicado diretamente na parede lateral visível da casa. */
-    var graffiti = new THREE.Mesh(new THREE.PlaneGeometry(3.6,1.45),graffitiMat);
-    graffiti.position.set(x + sx * (w / 2 + 0.035),2.45,z);
-    graffiti.rotation.y = sx > 0 ? Math.PI / 2 : -Math.PI / 2;
-    scene.add(graffiti);
     M.wall(sz > 0 ? 2 : 3, x + sx * (w + 0.04), 1.05, z, 0.58, 1.05, C('#49352d'));
     M.wall(sx > 0 ? 0 : 1, x, 2.65, z - sz * (d + 0.05), 0.85, 0.72, C('#8ed1e6'));
     boxes.push({ minX:x-w-0.2, maxX:x+w+0.2, minZ:z-d-0.2, maxZ:z+d+0.2 });
@@ -2087,17 +2067,6 @@ function buildFactionMarkers(){
   var c=document.createElement('canvas');c.width=512;c.height=128;var ctx=c.getContext('2d');ctx.fillStyle=f.hex;ctx.fillRect(0,0,512,128);ctx.fillStyle=f.id==='TDB'?'#171717':'#ffffff';ctx.font='bold 64px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(f.id,256,65);
   var tex=new THREE.CanvasTexture(c),label=new THREE.Mesh(new THREE.PlaneGeometry(3.45,0.86),new THREE.MeshBasicMaterial({map:tex}));label.position.set(0,3.05,0.101);g.add(label);
   g.position.set(f.x + 32,0,f.z);scene.add(g);factionObjects.push(g);
-  /* Pichação da sigla da facção no muro de contenção da favela. */
-  var paint=document.createElement('canvas');paint.width=512;paint.height=192;
-  var pg=paint.getContext('2d');pg.clearRect(0,0,512,192);
-  pg.save();pg.translate(256,96);pg.rotate(-0.035);
-  pg.font='900 italic 142px Arial Black, Arial';pg.textAlign='center';pg.textBaseline='middle';
-  pg.lineJoin='round';pg.strokeStyle='rgba(20,15,15,0.85)';pg.lineWidth=18;pg.strokeText(f.id,0,0);
-  pg.fillStyle=f.hex;pg.fillText(f.id,0,0);pg.restore();
-  var paintTex=new THREE.CanvasTexture(paint);
-  var paintMesh=new THREE.Mesh(new THREE.PlaneGeometry(9.0,3.2),new THREE.MeshBasicMaterial({map:paintTex,transparent:true,depthWrite:false,side:THREE.DoubleSide}));
-  paintMesh.position.set(f.x+29.0,3.0,f.z);
-  paintMesh.rotation.y=-Math.PI/2;scene.add(paintMesh);
  });
 }
 buildFactionMarkers();
