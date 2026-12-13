@@ -2929,17 +2929,6 @@ function playBeachNoise(duration,cutoff,volume){
 }
 function playBeachStep(){playBeachNoise(0.18,1450,0.28);playTone(125,0.12,'sine',0.10,78);}
 function playWaterSplash(){playBeachNoise(0.48,2600,0.24);playTone(360,0.24,'sine',0.08,105);playTone(210,0.36,'triangle',0.055,85);}
-function playGunshotSound(x,z,kind){
- if(!gameAudio.ctx||!gameAudio.noiseBuffer)return;
- var px=G.mounted?B.x:P.x,pz=G.mounted?B.z:P.z,d=Math.hypot(px-x,pz-z);
- if(d>115)return;
- var c=gameAudio.ctx,now=c.currentTime,atten=Math.max(0.12,1-d/125),src=c.createBufferSource(),filter=c.createBiquadFilter(),gain=c.createGain();
- src.buffer=gameAudio.noiseBuffer;src.playbackRate.value=kind==='heavy'?0.72:kind==='rapid'?1.18:0.92;
- filter.type='lowpass';filter.frequency.setValueAtTime(kind==='heavy'?2100:kind==='rapid'?4800:3400,now);filter.Q.value=0.7;
- gain.gain.setValueAtTime(0.0001,now);gain.gain.exponentialRampToValueAtTime((kind==='heavy'?0.30:0.22)*atten,now+0.004);gain.gain.exponentialRampToValueAtTime(0.0001,now+0.19);
- src.connect(filter);filter.connect(gain);gain.connect(gameAudio.master);src.start(now,0,0.21);
- var thump=c.createOscillator(),tg=c.createGain();thump.type='triangle';thump.frequency.setValueAtTime(kind==='heavy'?105:145,now);thump.frequency.exponentialRampToValueAtTime(42,now+0.11);tg.gain.setValueAtTime(0.0001,now);tg.gain.exponentialRampToValueAtTime(0.12*atten,now+0.005);tg.gain.exponentialRampToValueAtTime(0.0001,now+0.12);thump.connect(tg);tg.connect(gameAudio.master);thump.start(now);thump.stop(now+0.14);
-}
 var beachStepTimer=0,beachWasInWater=false,waterSoundTimer=0;
 function updateBeachFootAudio(dt,moving){
  var x=P.x,z=P.z,inWater=x>=BEACH.waterStart&&x<=BEACH.maxX&&z>=BEACH.minZ&&z<=BEACH.maxZ;
