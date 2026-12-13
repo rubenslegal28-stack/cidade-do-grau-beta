@@ -290,8 +290,19 @@ var seaGeo=new THREE.PlaneGeometry(1500,1200,70,56);var seaPos=seaGeo.attributes
 for(var wi=0;wi<seaPos.count;wi++)seaPos.setZ(wi,0);
 var seaMat=new THREE.MeshPhongMaterial({color:0x087fa7,specular:0xb8f5ff,shininess:110,transparent:true,opacity:0.94,side:THREE.DoubleSide});
 var sea=new THREE.Mesh(seaGeo,seaMat);sea.rotation.x=-Math.PI/2;sea.position.set(1420,-0.18,-180);sea.receiveShadow=false;scene.add(sea);
+/* Palmeiras e guarda-sóis na faixa de areia */
+for(var pt=0;pt<6;pt++){
+ var palm=new THREE.Group(),trunk=new THREE.Mesh(new THREE.CylinderGeometry(0.22,0.48,7,8),mat('#8b5a2b'));trunk.position.y=3.5;palm.add(trunk);
+ for(var lf=0;lf<7;lf++){var leaf=new THREE.Mesh(new THREE.ConeGeometry(1.65,0.22,7),mat('#16834a'));leaf.position.y=6.8;leaf.rotation.z=Math.PI/2;leaf.rotation.y=lf*Math.PI*2/7;leaf.rotation.x=0.25*Math.sin(lf);palm.add(leaf);}
+ palm.position.set(420+pt*29,0,-430+(pt%3)*180);shade(palm);scene.add(palm);
+}
+for(var um=0;um<4;um++){
+ var umbrella=new THREE.Group(),pole=new THREE.Mesh(new THREE.CylinderGeometry(0.06,0.06,2.5,7),mat('#f5f5f4'));pole.position.y=1.25;umbrella.add(pole);
+ var canopy=new THREE.Mesh(new THREE.ConeGeometry(2.2,0.75,10),mat(um%2?'#ef4444':'#facc15'));canopy.position.y=2.45;umbrella.add(canopy);
+ umbrella.position.set(455+um*40,0,-280+(um%2)*150);scene.add(umbrella);
+}
 var foamLines=[];for(var fo=0;fo<7;fo++){var fg=new THREE.Mesh(new THREE.PlaneGeometry(2.5,520),new THREE.MeshBasicMaterial({color:0xe8fbff,transparent:true,opacity:0.23,side:THREE.DoubleSide}));fg.rotation.x=-Math.PI/2;fg.position.set(680+fo*18,0.04,-180);scene.add(fg);foamLines.push(fg);}
-function updateBeach(dt){var t=performance.now()*0.001,pos=sea.geometry.attributes.position;for(var i=0;i<pos.count;i++){var x=pos.getX(i),y=pos.getY(i);pos.setZ(i,Math.sin(x*0.035+t*1.45)*0.62+Math.sin(y*0.052-t*1.1)*0.32+Math.sin((x+y)*0.018+t*0.7)*0.38);}pos.needsUpdate=true;sea.geometry.computeVertexNormals();for(var j=0;j<foamLines.length;j++){foamLines[j].position.x=650+j*18+Math.sin(t*0.8+j)*2;foamLines[j].material.opacity=0.12+0.12*(0.5+0.5*Math.sin(t*2+j));}}
+function updateBeach(dt){var t=performance.now()*0.001,pos=sea.geometry.attributes.position;for(var i=0;i<pos.count;i++){var x=pos.getX(i),y=pos.getY(i);pos.setZ(i,Math.sin(x*0.035+t*1.45)*0.62+Math.sin(y*0.052-t*1.1)*0.32+Math.sin((x+y)*0.018+t*0.7)*0.38);}pos.needsUpdate=true;sea.geometry.computeVertexNormals();for(var j=0;j<foamLines.length;j++){foamLines[j].position.x=680+j*18+Math.sin(t*0.8+j)*2;foamLines[j].material.opacity=0.12+0.12*(0.5+0.5*Math.sin(t*2+j));}}
 (function () {
   var mm = new THREE.MeshLambertMaterial({ color: 0xcdb892 });
   for (var i = 0; i < 16; i++) {
@@ -1411,9 +1422,9 @@ function updateCars(dt) {
     /* Carros que furam o vermelho podem atropelar quem está na faixa */
     var crossIdx=clamp(Math.round(c.pos/BP)+RZ,0,NR-1);
     var redAtCross=Math.abs(c.pos-rc(crossIdx))<14 && lightFor(c.axis,c.axis===0?crossIdx:c.k,c.axis===0?c.k:crossIdx)==='R';
-    if (c.reckless && c.v > 7 && redAtCross && pedestrianScreamCooldown <= 0 && Math.random() < 0.000006) {
+    if (c.reckless && c.v > 7 && redAtCross && !ambulanceState.active && pedestrianScreamCooldown <= 0 && Math.random() < 0.000006) {
       for (var pi = 0; pi < crosswalkPeds.length; pi++) {
-        var walker = crosswalkPeds[pi]; if (walker.downT > 0) continue;
+        var walker = crosswalkPeds[pi]; if (walker.medicalState || walker.downT > 0) continue;
         var wx = walker.lat, wz = walker.pos;
         if (Math.hypot(cx-wx,cz-wz) < 2.05) {
           walker.downT=-1; walker.medicalState='waiting'; walker.m.g.position.set(wx,0.06,wz);
@@ -1563,7 +1574,8 @@ for (var cw = 0; cw < 18; cw++) {
   var cp = makePerson(pick(SHIRTS), pick(SKINS), null); scene.add(cp.g); shade(cp.g);
   var startZ = rc(cj) + (Math.random() < 0.5 ? -9 : 9);
   var endZ = startZ < rc(cj) ? rc(cj) + 9 : rc(cj) - 9;
-  var cross = {m:cp,axis:1,lat:rc(ci)+rnd(-1.1,1.1),pos:startZ,dir:endZ>startZ?1:-1,v:rnd(1.1,1.7),t:0,crossing:true,start:startZ,end:endZ,downT:0};
+  var crossAxis=Math.random()<0.5?0:1;
+  var cross = {m:cp,axis:crossAxis,lat:crossAxis===1?rc(ci)+rnd(-1.1,1.1):rc(cj)+rnd(-1.1,1.1),pos:startZ,dir:endZ>startZ?1:-1,v:rnd(1.1,1.7),t:0,crossing:true,start:startZ,end:endZ,downT:0};
   peds.push(cross); crosswalkPeds.push(cross);
 }
 function makeAmbulance() {
