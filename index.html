@@ -724,38 +724,43 @@ function lakeBlock(M, r, bi, bj) {
   }
   edgeProps(M, r, cx, cz);
 }
+function favelaBlock(M, r, bi, bj) {
+  var cx = bc(bi), cz = bc(bj), sx, sz, row, col;
+  var colors = ['#b85c38','#d47b45','#e0b45a','#d65d4e','#8eaa83','#d5c2a1','#a85d4b','#e39a58'];
+  M.box(cx, 0.04, cz, 30, 0.04, 30, C('#9a8065'), true);
+  /* Vielas estreitas e pequenas escadarias entre as casas */
+  M.flat(cx, 0.10, cz, 2.1, 30, C('#68645f'));
+  M.flat(cx, 0.11, cz, 30, 2.1, C('#68645f'));
+  for (sx = -1; sx <= 1; sx += 2) for (sz = -1; sz <= 1; sz += 2) {
+    var x = cx + sx * (9 + r() * 2), z = cz + sz * (9 + r() * 2);
+    var w = 5.2 + r() * 1.4, d = 5.0 + r() * 1.5, h = 4.8 + r() * 5.2;
+    var color = C(colors[Math.floor(r() * colors.length)]);
+    M.box(x, h / 2 + 0.12, z, w, h / 2, d, color, true);
+    M.box(x, h + 0.28, z, w + 0.18, 0.16, d + 0.18, C(r() < 0.55 ? '#77736b' : '#9b9284'), true);
+    M.wall(sz > 0 ? 2 : 3, x + sx * (w + 0.04), 1.05, z, 0.58, 1.05, C('#49352d'));
+    M.wall(sx > 0 ? 0 : 1, x, 2.65, z - sz * (d + 0.05), 0.85, 0.72, C('#8ed1e6'));
+    boxes.push({ minX:x-w-0.2, maxX:x+w+0.2, minZ:z-d-0.2, maxZ:z+d+0.2 });
+    /* Caixas d'água e puxadinhos nas lajes */
+    if (r() < 0.65) M.box(x + sx * 2.2, h + 1.0, z + sz * 1.6, 0.9, 0.72, 0.9, C('#315f91'), true);
+    if (r() < 0.45) M.box(x - sx * 2.0, h + 0.48, z - sz * 1.8, 1.4, 0.2, 1.1, C('#c7b9a4'), true);
+  }
+  for (row = 0; row < 5; row++) {
+    M.box(cx + 23, 0.12 + row * 0.20, cz - 12 + row * 5.5, 2.0, 0.12, 2.2, C('#aaa49a'), true);
+  }
+  /* Muros de contenção dão aparência de encosta sem elevar o piso jogável. */
+  M.box(cx - 27, 1.5, cz, 0.45, 1.5, 28, C('#8b7765'), true);
+  M.box(cx + 27, 1.1, cz, 0.45, 1.1, 28, C('#8b7765'), true);
+  /* Poste simples de rua */
+  M.box(cx - 24, 4.2, cz + 23, 0.13, 4.2, 0.13, C('#514d48'), true);
+  M.box(cx - 21.8, 7.9, cz + 23, 2.3, 0.07, 0.07, C('#292929'), true);
+}
 function buildBlock(bi, bj) {
   var kind = KIND[bi][bj], ci = Math.floor(bi / 2) * 5 + Math.floor(bj / 2);
   WM = WMc[ci] || (WMc[ci] = new Mesher()); WLM = WLMc[ci] || (WLMc[ci] = new Mesher());
+  /* Mantém o centro com os serviços e a casa enquanto a transformação avança. */
   if (kind === 'centro' || kind === 'park') { buildCoreBlock(bi, bj); return; }
-  var M = new Mesher(), cx = bc(bi), cz = bc(bj), r = rng(5000 + bi * 53 + bj * 29);
-  M.box(cx, 0.04, cz, 30, 0.04, 30, C(SLABC[kind]), true);
-  /* Primeiro teste da favela: somente um quarteirão, com duas casas leves. */
-  if (bi === 8 && bj === 5) {
-    var testHouses = [
-      { x: cx - 11, z: cz - 10, y: 0, color: '#c96b45' },
-      { x: cx + 10, z: cz + 9, y: 1.1, color: '#e6b84e' }
-    ];
-    testHouses.forEach(function(h) {
-      M.box(h.x, h.y + 2.0, h.z, 6.2, 2.0, 6.0, C(h.color), true);
-      M.box(h.x, h.y + 4.12, h.z, 6.45, 0.18, 6.25, C('#68635e'), true);
-      M.box(h.x - 1.7, h.y + 1.0, h.z - 6.04, 0.85, 1.0, 0.08, C('#49352d'), true);
-      M.box(h.x + 1.6, h.y + 2.55, h.z - 6.05, 1.25, 0.8, 0.08, C('#9dd7e8'), true);
-      boxes.push({ minX: h.x - 6.5, maxX: h.x + 6.5, minZ: h.z - 6.5, maxZ: h.z + 6.5 });
-    });
-    for (var step = 0; step < 4; step++) {
-      M.box(cx + 24, 0.12 + step * 0.22, cz - 7 + step * 3.5, 1.8, 0.12, 2.0, C('#aaa49a'), true);
-    }
-    M.mesh();
-    return;
-  }
-  if (kind === 'subur_q') quadLots(M, r, bi, bj, { tower: 0, wLo: 6.5, wVar: 3, hLo: 4.2, hVar: 1.4, tLo: 10, tVar: 6, pal: housePal });
-  else if (kind === 'subur_a') alleyBlock(M, r, bi, bj);
-  else if (kind === 'com') quadLots(M, r, bi, bj, { tower: 0.65, wLo: 8, wVar: 4, hLo: 4.8, hVar: 2, tLo: 18, tVar: 34, pal: shopPal, awning: true });
-  else if (kind === 'condo') quadLots(M, r, bi, bj, { tower: 1, wLo: 8, wVar: 2.5, hLo: 5, hVar: 1, tLo: 14, tVar: 14, pal: housePal });
-  else if (kind === 'vila') vilaBlock(M, r, bi, bj);
-  else if (kind === 'ind') industrialBlock(M, r, bi, bj);
-  else if (kind === 'lake') lakeBlock(M, r, bi, bj);
+  var M = new Mesher(), r = rng(5000 + bi * 53 + bj * 29);
+  favelaBlock(M, r, bi, bj);
   M.mesh();
 }
 function meshChunks(M, cell, opts) { // divide uma malha grande em pedaços por região, para a câmera descartar o que está longe
