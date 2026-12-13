@@ -3011,9 +3011,18 @@ function updateAmbulance(dt) {
   g.visible=false;a.active=false;a.phase='idle';a.victim=null;
  }
 }
+var npcVoiceTimer=4;
+var npcVoiceLines=['E aí, beleza?','Tá sabendo da novidade?','Hoje a cidade tá movimentada.','Bora dar uma volta?','Cuidado com essa moto!','Rapaz, que calor hoje.','Você viu aquilo ali?','Depois a gente se fala.','Tudo certo por aqui?','Vamos ficar por aqui mesmo.'];
+function speakNearbyNpc(distance){
+  if(!window.speechSynthesis||!window.SpeechSynthesisUtterance||distance>18||speechSynthesis.speaking)return;
+  var msg=new SpeechSynthesisUtterance(pick(npcVoiceLines));msg.lang='pt-BR';msg.rate=rnd(0.88,1.08);msg.pitch=rnd(0.82,1.18);msg.volume=clamp(1-distance/22,0.18,0.85);
+  var voices=speechSynthesis.getVoices(),pt=voices.filter(function(v){return /^pt(-|_)?BR$/i.test(v.lang)||/portugu[eê]s.*brasil/i.test(v.name);});if(pt.length)msg.voice=pt[Math.floor(Math.random()*pt.length)];
+  try{speechSynthesis.speak(msg);}catch(e){}
+}
 function updateGameAudio(dt) {
-  if(!gameAudio.ctx || !G.started)return;
-  var ctx=gameAudio.ctx,now=ctx.currentTime,tx=G.mounted?B.x:P.x,tz=G.mounted?B.z:P.z;
+  if(!G.started)return;
+  var tx=G.mounted?B.x:P.x,tz=G.mounted?B.z:P.z;
+  npcVoiceTimer-=dt;
   var nearPolice=1e9,nearChat=1e9,i,u,p;
   for(i=0;i<policeUnits.length;i++){u=policeUnits[i];nearPolice=Math.min(nearPolice,Math.hypot(tx-u.g.position.x,tz-u.g.position.z));}
   var sirenTarget=wantedLevel>0&&nearPolice<100?Math.max(0,1-nearPolice/100)*0.11:0;
@@ -3023,6 +3032,9 @@ function updateGameAudio(dt) {
   gameAudio.siren1.frequency.setTargetAtTime(560+440*pulse,now,0.06);
   gameAudio.siren2.frequency.setTargetAtTime(ambulanceState.active?680+520*pulse:760+460*(1-pulse),now,0.06);
   for(i=0;i<chatGroups.length;i++)for(var j=0;j<chatGroups[i].length;j++){p=chatGroups[i][j];nearChat=Math.min(nearChat,Math.hypot(tx-p.pos,tz-p.lat));}
+  if(npcVoiceTimer<=0){if(nearChat<18)speakNearbyNpc(nearChat);npcVoiceTimer=rnd(8,14);}
+  if(!gameAudio.ctx)return;
+  var now=gameAudio.ctx.currentTime;
   var chatTarget=nearChat<24?Math.max(0,1-nearChat/24)*0.025:0;
   gameAudio.chatGain.gain.setTargetAtTime(chatTarget,now,0.35);
   gameAudio.chat1.frequency.setTargetAtTime(115+Math.sin(now*2.4)*34,now,0.3);
