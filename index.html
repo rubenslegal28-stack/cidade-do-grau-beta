@@ -225,13 +225,8 @@ var elLoading = $('loading'), elStart = $('start'), elFail = $('fail');
 function fail() { elLoading.hidden = true; elFail.hidden = false; }
 if (typeof THREE === 'undefined') { fail(); return; }
 var renderer;
-try { renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' }); } catch (e) { fail(); return; }
+try { renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true }); } catch (e) { fail(); return; }
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-renderer.toneMapping = THREE.ACESFilmicToneMapping || THREE.LinearToneMapping;
-renderer.toneMappingExposure = 1.12;
-if ('outputColorSpace' in renderer && THREE.SRGBColorSpace) renderer.outputColorSpace = THREE.SRGBColorSpace;
-else if ('outputEncoding' in renderer && THREE.sRGBEncoding) renderer.outputEncoding = THREE.sRGBEncoding;
-renderer.physicallyCorrectLights = true;
 var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* ---------- utilidades ---------- */
@@ -242,7 +237,7 @@ function rng(seed) { return function () { seed = (seed * 1664525 + 1013904223) %
 function lerpAngle(a, b, t) { var d = ((b - a + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI; return a + d * t; }
 var colCache = {}, matCache = {}, basCache = {};
 function C(h) { return colCache[h] || (colCache[h] = new THREE.Color(h)); }
-function mat(h) { return matCache[h] || (matCache[h] = new THREE.MeshStandardMaterial({ color: h, roughness: 0.88, metalness: 0.015 })); }
+function mat(h) { return matCache[h] || (matCache[h] = new THREE.MeshLambertMaterial({ color: h })); }
 function basic(h) { return basCache[h] || (basCache[h] = new THREE.MeshBasicMaterial({ color: h })); }
 var cBox = new THREE.BoxGeometry(1, 1, 1);
 function shade(o) { o.traverse(function (m) { if (m.isMesh) m.castShadow = true; }); }
@@ -262,12 +257,12 @@ function addBox(parent, m, w, h, d, x, y, z, rx) {
 var scene = new THREE.Scene();
 var camera = new THREE.PerspectiveCamera(60, 16 / 9, 0.5, 700);
 scene.background = new THREE.Color('#6fd3f5');
-scene.fog = new THREE.Fog(0x8fc9df, 210, 720);
-var hemi = new THREE.HemisphereLight(0xeaf6ff, 0x57483b, 1.12); scene.add(hemi);
-var sunLight = new THREE.DirectionalLight(0xffedcf, 2.0);
+scene.fog = new THREE.Fog(0x6fd3f5, 170, 640);
+var hemi = new THREE.HemisphereLight(0xe7f6ff, 0x627b55, 0.88); scene.add(hemi);
+var sunLight = new THREE.DirectionalLight(0xfff4df, 1.0);
 sunLight.castShadow = true; sunLight.shadow.mapSize.set(2048, 2048);
 (function () { var c = sunLight.shadow.camera; c.left = -60; c.right = 60; c.top = 60; c.bottom = -60; c.near = 10; c.far = 340; })();
-sunLight.shadow.bias = -0.00035; sunLight.shadow.normalBias = 0.025;
+sunLight.shadow.bias = -0.0006; sunLight.shadow.normalBias = 0.35;
 scene.add(sunLight); scene.add(sunLight.target);
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 var SKY = [[0, '#0b1030'], [5, '#0b1030'], [6.5, '#f19a6b'], [8, '#6fd3f5'], [17, '#6fd3f5'], [18.5, '#f08a5d'], [20, '#1a1440'], [24, '#0b1030']].map(function (k) { return [k[0], new THREE.Color(k[1])]; });
@@ -1084,30 +1079,6 @@ function resetPose(pp) {
 }
 
 var pl = makePerson('#22222c', '#f1c9a0', '#e32a2a', '#ee2a2a');
-/* Corpo principal em proporções cartoon 3D: cabeça maior, tronco robusto,
-   braços e pernas mais cheios. Materiais e roupas originais são preservados. */
-(function upgradeMainCharacter(model) {
-  model.body.children.forEach(function (part) {
-    if (part.isGroup && part.position.y > 1.45) {
-      part.scale.set(1.22, 1.22, 1.18);
-      return;
-    }
-    if (part.isMesh && part.position.y >= 0.85 && part.position.y <= 1.25) {
-      part.scale.x *= 1.2;
-      part.scale.y *= 0.98;
-      part.geometry = new THREE.SphereGeometry(0.5, 24, 18);
-      return;
-    }
-    if (part.isGroup && part.position.y > 0.5 && part.position.y < 0.8) {
-      part.scale.set(1.28, 0.9, 1.18);
-      part.position.y = 0.62;
-      return;
-    }
-    if (part.isGroup && part.position.y > 1.1 && part.position.y < 1.45) {
-      part.scale.set(1.35, 0.96, 1.25);
-    }
-  });
-})(pl);
 pl.g.rotation.order = 'YXZ';
 scene.add(pl.g); shade(pl.g);
 /* Reflexo do personagem no espelho do banheiro. */
@@ -2404,8 +2375,8 @@ function applyQuality() {
   var q = G.q, on = G.shadows && q !== 'low';
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, q === 'high' ? 2.25 : (q === 'mid' ? 1.6 : 1)));
   sunLight.castShadow = on;
-  var size = q === 'high' ? 2048 : (q === 'mid' ? 1536 : 1024);
-  sunLight.shadow.radius = q === 'high' ? 4 : 2;
+  var size = q === 'high' ? 3072 : (q === 'mid' ? 1536 : 1024);
+  sunLight.shadow.radius = q === 'high' ? 3 : 1;
   if (sunLight.shadow.mapSize.x !== size) { sunLight.shadow.mapSize.set(size, size); if (sunLight.shadow.map) { sunLight.shadow.map.dispose(); sunLight.shadow.map = null; } }
   resize();
 }
