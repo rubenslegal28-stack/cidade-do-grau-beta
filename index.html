@@ -407,33 +407,12 @@ function districtOf(bi, bj) {
   if (bj >= 8) return bi <= 4 ? 'comercial' : 'jardim';
   return bi <= 1 ? 'subur' : 'vila';
 }
-var KIND = [], DNAME = { centro: 'Centro', park: 'Centro', subur_q: 'Vila Verde', subur_a: 'Vila Verde', ind: 'Distrito Industrial', com: 'Avenida Comercial', lake: 'Bairro Jardim', condo: 'Bairro Jardim', vila: 'Vila do Morro' };
+var KIND = [], DNAME = { centro: 'Centro', park: 'Centro', subur_q: 'Vila Verde', subur_a: 'Vila Verde', ind: 'Distrito Industrial', com: 'Avenida Comercial', lake: 'Bairro Jardim', condo: 'Bairro Jardim', vila: 'Favela' };
 (function () {
-  var bi, bj, d, rr;
+  var bi, bj;
   for (bi = 0; bi < NB; bi++) {
     KIND[bi] = [];
-    for (bj = 0; bj < NB; bj++) {
-      d = districtOf(bi, bj); rr = Math.sin((bi * 12.9898 + bj * 78.233 + 4.1) * 43758.5453); rr = rr - Math.floor(rr);
-      if (d === 'centro') KIND[bi][bj] = ((bi === 3 && bj === 4) || (bi === 6 && bj === 5)) ? 'park' : 'centro';
-      else if (d === 'subur') KIND[bi][bj] = ((bi === 0 && bj === 4) || (bi === 1 && bj === 3)) ? 'subur_q' : (rr < 0.45 ? 'subur_a' : 'subur_q');
-      else if (d === 'industrial') KIND[bi][bj] = 'ind';
-      else if (d === 'comercial') KIND[bi][bj] = 'com';
-      else if (d === 'jardim') KIND[bi][bj] = (bi + bj) % 2 === 0 ? 'lake' : 'condo';
-      else KIND[bi][bj] = 'vila';
-    }
-  }
-  /* Exatamente 60 dos 100 quarteirões viram favela. Preserva serviços, parques e a casa do jogador. */
-  var reserved = {};
-  LM.forEach(function (lm) { reserved[lm.bi + ',' + lm.bj] = true; });
-  reserved['3,4'] = true; reserved['6,5'] = true; reserved['5,5'] = true;
-  var favelaCount = 0;
-  for (bi = 0; bi < NB; bi++) for (bj = 0; bj < NB; bj++) {
-    var outerRing = bi < 2 || bi > 7 || bj < 2 || bj > 7;
-    var excludedEdge = bi === 9 && bj === 9;
-    if (outerRing && !reserved[bi + ',' + bj] && !excludedEdge && favelaCount < 60) {
-      KIND[bi][bj] = 'vila';
-      favelaCount++;
-    }
+    for (bj = 0; bj < NB; bj++) KIND[bi][bj] = 'vila';
   }
 })();
 var towerPal = ['#ff8a3d', '#2fb7a3', '#3fd36b', '#ffd23f', '#6c8cff', '#b47cff', '#7ad3ff', '#ff7aa2'];
@@ -770,12 +749,11 @@ function favelaBlock(M, r, bi, bj) {
 function buildBlock(bi, bj) {
   var kind = KIND[bi][bj], ci = Math.floor(bi / 2) * 5 + Math.floor(bj / 2);
   WM = WMc[ci] || (WMc[ci] = new Mesher()); WLM = WLMc[ci] || (WLMc[ci] = new Mesher());
-  /* Serviços, parques e casa do jogador continuam com seus prédios próprios. */
+  /* Favela em toda a cidade; mantém os prédios de serviço e a casa do jogador. */
   var hasLandmark = LM.some(function (lm) { return lm.bi === bi && lm.bj === bj; });
-  if (kind === 'centro' || kind === 'park' || hasLandmark) { buildCoreBlock(bi, bj); return; }
+  if (hasLandmark || (bi === 5 && bj === 5)) { buildCoreBlock(bi, bj); return; }
   var M = new Mesher(), r = rng(5000 + bi * 53 + bj * 29);
-  if (kind === 'vila') favelaBlock(M, r, bi, bj);
-  else buildCoreBlock(bi, bj);
+  favelaBlock(M, r, bi, bj);
   M.mesh();
 }
 function meshChunks(M, cell, opts) { // divide uma malha grande em pedaços por região, para a câmera descartar o que está longe
@@ -867,8 +845,8 @@ function buildAsphalt() {
   var holeMat = new THREE.MeshLambertMaterial({ color: 0x242329, roughness: 1 });
   var edgeMat = new THREE.MeshLambertMaterial({ color: 0x77716a, roughness: 1 });
   for (k = 0; k < NR; k++) {
-    for (j = 0; j < 10; j++) {
-      var along = -HALF + 22 + j * 70 + ((k * 17 + j * 23) % 19);
+    for (j = 0; j < 18; j++) {
+      var along = -HALF + 16 + j * 39 + ((k * 17 + j * 23) % 17);
       var side = ((k * 7 + j * 11) % 11 - 5) * 1.05;
       var hx = rc(k) + side, hz = along;
       if (Math.abs(side) > 6.6 || !isFavelaStreet(hx, hz)) continue;
@@ -881,8 +859,8 @@ function buildAsphalt() {
     }
   }
   for (k = 0; k < NR; k++) {
-    for (j = 0; j < 10; j++) {
-      var alongZ = -HALF + 39 + j * 70 + ((k * 19 + j * 13) % 17);
+    for (j = 0; j < 18; j++) {
+      var alongZ = -HALF + 20 + j * 39 + ((k * 19 + j * 13) % 17);
       var sideX = ((k * 5 + j * 9) % 11 - 5) * 1.05;
       if (Math.abs(sideX) > 6.6) continue;
       var px = alongZ, pz = rc(k) + sideX;
