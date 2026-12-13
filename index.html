@@ -512,7 +512,11 @@ function buildHome(M, r) {
   /* Casa do jogador: barraco simples de favela, sem garagem. */
   var wall=C('#92745f'), patch=C('#5c5148'), roofCol=C('#55504a'), doorCol=C('#49352d');
   buildInterior(M);
-  M.box(19, 2.35, 20, 7.2, 2.35, 6.2, wall, true);
+  /* Paredes separadas: a fachada tem uma abertura real para atravessar a porta. */
+  M.box(11.6,2.35,20,0.4,2.35,6.2,wall,true); M.box(26.4,2.35,20,0.4,2.35,6.2,wall,true);
+  M.box(19,2.35,26,7.2,2.35,0.4,wall,true);
+  M.box(15.9,2.35,16.7,3.1,2.35,0.4,wall,true); M.box(22.1,2.35,16.7,3.9,2.35,0.4,wall,true);
+  M.box(19,4.35,16.7,0.9,0.35,0.4,wall,true);
   M.box(19, 4.78, 20, 7.45, 0.18, 6.45, roofCol, true);
   M.box(19, 2.2, 16.86, 7.25, 0.24, 0.12, patch, true);
   /* Remendos de reboco e manchas de umidade */
@@ -563,6 +567,33 @@ function buildCoreBlock(bi, bj) {
       if (bi === 5 && bj === 5 && sx === -1 && sz === -1) { buildHome(M, r); continue; }
       var lcx = cx + sx * 13.5, lcz = cz + sz * 13.5, lm = null, i;
       for (i = 0; i < LM.length; i++) if (LM[i].bi === bi && LM[i].bj === bj && LM[i].sx === sx && LM[i].sz === sz) lm = LM[i];
+      if (lm && lm.name === 'Vendinha de Armas') {
+        /* Loja acessível: fachada aberta, interior visível, balcão e vendedor. */
+        var shx=8.2, shz=8.0, front=lcz-shz, side=C('#756052'), inside=C('#b99b79');
+        M.flat(lcx,0.12,lcz,shx-0.25,shz-0.25,C('#b6a28c'));
+        M.box(lcx-shx+0.2,2.8,lcz,0.2,2.8,shz,side,true);
+        M.box(lcx+shx-0.2,2.8,lcz,0.2,2.8,shz,side,true);
+        M.box(lcx,2.8,lcz+shz-0.2,shx,2.8,0.2,side,true);
+        M.box(lcx-3.15,2.8,front,5.05,2.8,0.2,side,true);
+        M.box(lcx+4.15,2.8,front,4.05,2.8,0.2,side,true);
+        M.box(lcx+1.0,5.15,front,1.0,0.45,0.2,side,true);
+        M.box(lcx,5.7,lcz,shx+0.25,0.18,shz+0.25,C('#51483f'),true);
+        /* Balcão e vendedor atrás dele. */
+        M.box(lcx,0.75,lcz+2.0,4.4,0.65,0.55,C('#5a3928'),false);
+        M.box(lcx,1.45,lcz+2.0,4.4,0.08,0.58,C('#a87948'),false);
+        M.box(lcx,2.35,lcz+4.0,0.48,0.9,0.38,C('#263b55'),false);
+        M.box(lcx,3.55,lcz+4.0,0.42,0.42,0.42,C('#a66f4b'),false);
+        M.box(lcx-0.55,2.55,lcz+3.9,0.16,0.75,0.18,C('#a66f4b'),false);
+        M.box(lcx+0.55,2.55,lcz+3.9,0.16,0.75,0.18,C('#a66f4b'),false);
+        boxes.push({minX:lcx-shx-0.2,maxX:lcx-shx+0.35,minZ:lcz-shz,maxZ:lcz+shz});
+        boxes.push({minX:lcx+shx-0.35,maxX:lcx+shx+0.2,minZ:lcz-shz,maxZ:lcz+shz});
+        boxes.push({minX:lcx-shx,maxX:lcx+shx,minZ:lcz+shz-0.35,maxZ:lcz+shz+0.2});
+        boxes.push({minX:lcx-shx,maxX:lcx-1.1,minZ:front-0.2,maxZ:front+0.35});
+        boxes.push({minX:lcx+1.1,maxX:lcx+shx,minZ:front-0.2,maxZ:front+0.35});
+        M.box(lcx,4.9,front,1.1,0.25,0.18,C('#e2c9a4'),false);
+        addLabel(lm,lcx,h+3.5,lcz);
+        continue;
+      }
       /* Comércio e serviços também viram construções baixas, gastas e populares. */
       var tower = false;
       var hx = lm ? 8.2 : 7.5 + r() * 2.2, hz = lm ? 8.0 : 7.5 + r() * 2.2;
@@ -2539,8 +2570,10 @@ function updateHud() {
   if (bSleep.hidden === showSl) bSleep.hidden = !showSl;
   var showGar = G.started && !G.panel && !G.sleeping && !arrest.active && nearGarage();
   if (bGar.hidden === showGar) bGar.hidden = !showGar;
-  var showWeaponShop=G.started&&!G.mounted&&!G.panel&&!arrest.active&&nearWeaponShop();
+  var shopInside=weaponShopInside(),shopEnter=nearShopDoor(),shopBuy=nearShopCounter(),shopExit=shopInside&&P.z<19.2;
+  var showWeaponShop=G.started&&!G.panel&&!arrest.active&&(shopEnter||shopBuy||shopExit);
   if(bWeaponShop.hidden===showWeaponShop)bWeaponShop.hidden=!showWeaponShop;
+  if(showWeaponShop)bWeaponShop.textContent=shopBuy?'COMPRAR':(shopExit?'SAIR':'ENTRAR');
   var hp = Math.ceil(G.hp);
   if (hp !== lastHp) { $('hp').textContent = hp; $('hpbar').style.width = hp + '%'; lastHp = hp; }
   var showShoot=G.started&&!G.panel&&!arrest.active&&!G.mounted&&!!G.weapon;
@@ -2596,7 +2629,11 @@ window.addEventListener('keydown', function (e) { if (e.code === 'KeyF') toggleF
 
 /* ---------- casa: porta, luz interna e sono ---------- */
 var homeDoorAng = 0, sleepT = 0, sleepBed = null, elFade = $('fade'), bSleep = $('bSleep'), bWeaponShop=$('bWeaponShop');
-function nearWeaponShop(){var w=LM.filter(function(l){return l.name==='Vendinha de Armas';})[0];return !!w&&Math.hypot(P.x-w.tx,P.z-w.tz)<9;}
+function weaponShopInside(){return !G.mounted&&P.x>92.8&&P.x<108.2&&P.z>17.0&&P.z<31.5;}
+function nearWeaponShop(){var w=LM.filter(function(l){return l.name==='Vendinha de Armas';})[0];return !!w&&!G.mounted&&Math.hypot(P.x-w.tx,P.z-w.tz)<9;}
+function nearShopDoor(){return !G.mounted&&!weaponShopInside()&&Math.hypot(P.x-100.5,P.z-15.8)<4.2;}
+function nearShopCounter(){return weaponShopInside()&&Math.hypot(P.x-100.5,P.z-20.0)<4.2;}
+function useWeaponShop(){if(weaponShopInside()){if(nearShopCounter())openPanel('weapons','world');else if(P.z<19.2){P.x=100.5;P.z=13.8;P.h=Math.PI;say('Você saiu da vendinha',1.5);}return;}if(nearShopDoor()){P.x=100.5;P.z=18.2;P.h=0;say('Você entrou na vendinha',1.5);}}
 function inHouse(x, z) { return x > 11 && x < 27 && z > 14 && z < 26; }
 function nightNow() { return lumAt(G.hour) < 0.15; }
 function nearBed() {
@@ -3214,7 +3251,7 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 bFaction.addEventListener('pointerdown', function(e){e.preventDefault();joinFaction(nearestFaction());});
-bWeaponShop.addEventListener('pointerdown',function(e){e.preventDefault();openPanel('weapons','world');});
+bWeaponShop.addEventListener('pointerdown',function(e){e.preventDefault();useWeaponShop();});
 bSleep.addEventListener('pointerdown', function (e) { e.preventDefault(); startSleep(); });
 bSleep.addEventListener('contextmenu', function (e) { e.preventDefault(); });
 window.addEventListener('keydown', function (e) { if (e.code === 'KeyZ') startSleep(); });
