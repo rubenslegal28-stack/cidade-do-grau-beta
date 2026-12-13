@@ -3255,7 +3255,7 @@ function makeCombatant(team,x,z){
  var gun=new THREE.Group();addBox(gun,mat('#252525'),0.16,0.13,0.62,0,0,0);gun.position.set(0.38,1.27,0.24);m.body.add(gun);
  m.g.position.set(x,0,z);scene.add(m.g);shade(m.g);return {m:m,team:team,hp:100,x:x,z:z,cd:rnd(0.2,2),respawn:0};
 }
-var combatNightActive=false;
+var combatNightActive=false, npcPlayerHitAt={};
 function buildFactionCombat(){
  /* 15 integrantes em cada facção: distribuídos em dois anéis ao redor da base. */
  FACTIONS.forEach(function(f){
@@ -3342,7 +3342,7 @@ function updateFactionCombat(dt){
     c.cd=rnd(0.65,1.35);combatTracer(c.x,c.z,target.x,target.z,c.team==='POLÍCIA'?0x60a5fa:0xffc857);playGunshotSound(c.x,c.z,'normal');
     var damage=8+Math.floor(Math.random()*10);
     if(targetKind==='npc')combatHit(target,damage);
-    else if(targetKind==='local')hurt(damage,c.x-px,c.z-pz,5);
+    else if(targetKind==='local'){var hitNow=performance.now(),hitKey=c.team;if(hitNow-(npcPlayerHitAt[hitKey]||0)>650){npcPlayerHitAt[hitKey]=hitNow;hurt(damage,c.x-px,c.z-pz,5);}}
     else if(NET.joined)NET.sock.emit('npc:shoot',{target:target.remote.id,team:c.team,damage:damage});
    }
   }else if(c.cd<0)c.cd=0;
