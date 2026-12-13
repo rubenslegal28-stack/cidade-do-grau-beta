@@ -215,9 +215,7 @@ function fail() { elLoading.hidden = true; elFail.hidden = false; }
 if (typeof THREE === 'undefined') { fail(); return; }
 var renderer;
 try { renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true }); } catch (e) { fail(); return; }
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2.25));
-if (THREE.ACESFilmicToneMapping !== undefined) { renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.12; }
-if (THREE.sRGBEncoding !== undefined) renderer.outputEncoding = THREE.sRGBEncoding;
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
 var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* ---------- utilidades ---------- */
@@ -1442,7 +1440,7 @@ function updateCars(dt) {
         dx = tx - (cx + fx * s); dz = tz - (cz + fz * s);
         if (dx * dx + dz * dz < (1.15 + pr) * (1.15 + pr)) hit = true;
       }
-      if (hit) { if (G.mounted && B.speed > 8 && B.speed <= 18) addWanted(1); hurt(G.mounted ? 12 : 10, fx, fz, c.v); }
+      if (hit) { hurt(G.mounted ? 12 : 10, fx, fz, c.v); }
     }
   }
   for (i = 0; i < cars.length; i++) cars[i].over = false;
@@ -1460,7 +1458,6 @@ function updateCars(dt) {
 }
 function crashRider(fx, fz, force) {
   if (!G.mounted || G.crashT > 0) return;
-  if ((force || B.speed || 0) > 18) addWanted(1);
   G.mounted = false;
   G.crashT = 1.35;
   var side = (Math.random() < 0.5 ? -1 : 1);
@@ -1746,8 +1743,9 @@ function updatePeds(dt) {
         p.m.g.rotation.y = B.h; p.m.g.rotation.z = (Math.random() < 0.5 ? -1 : 1) * 1.48;
         p.m.g.rotation.x = 0.12; animatePerson(p.m, 0, dt, false);
         pedHitCooldown = 1.1;
+        addWanted(1);
         if (B.speed > 15) crashRider(Math.sin(B.h), Math.cos(B.h), B.speed);
-        else { addWanted(1); B.speed *= 0.45; B.theta = 0; B.omega = 0; G.armed = false; }
+        else { B.speed *= 0.45; B.theta = 0; B.omega = 0; G.armed = false; }
       }
     }
     animatePerson(p.m, p.v, dt, false);
@@ -2069,6 +2067,28 @@ function drawMini() {
   g.beginPath(); g.moveTo(0, -8); g.lineTo(6, 6); g.lineTo(0, 3); g.lineTo(-6, 6); g.closePath(); g.fill(); g.stroke();
   g.restore();
 }
+
+
+/* Mapa ampliado: toque no minimapa do canto superior esquerdo */
+(function(){
+ mini.style.cursor='pointer';
+ var wrap=document.createElement('div');
+ wrap.id='bigMapOverlay';
+ wrap.style.cssText='display:none;position:fixed;inset:0;z-index:2147483000;background:rgba(5,9,18,.94);padding:12px;box-sizing:border-box;align-items:center;justify-content:center;flex-direction:column;gap:10px;font-family:Arial,sans-serif;color:white';
+ var head=document.createElement('div');head.style.cssText='width:min(94vw,760px);display:flex;justify-content:space-between;align-items:center;font-weight:bold;font-size:18px';head.innerHTML='<span>🗺️ MAPA DA CIDADE</span>';
+ var close=document.createElement('button');close.textContent='FECHAR ✕';close.style.cssText='border:0;border-radius:10px;padding:10px 14px;background:#e34b54;color:white;font-weight:bold';close.onclick=function(){wrap.style.display='none';};head.appendChild(close);
+ var cv=document.createElement('canvas');cv.width=760;cv.height=760;cv.style.cssText='width:min(94vw,76vh);height:min(94vw,76vh);max-width:760px;max-height:760px;object-fit:contain;border:2px solid white;border-radius:12px;background:#263447';
+ var legend=document.createElement('div');legend.style.cssText='width:min(94vw,760px);font-size:13px;line-height:1.7;text-align:center';legend.textContent='🚓 Delegacia • 🏥 Hospital • 🏖️ Praia • 🏠 Casa • 📍 Serviços e locais';
+ wrap.appendChild(head);wrap.appendChild(cv);wrap.appendChild(legend);document.body.appendChild(wrap);
+ function drawBig(){
+  var c=cv.getContext('2d'),w=cv.width,h=cv.height;c.clearRect(0,0,w,h);c.fillStyle='#243449';c.fillRect(0,0,w,h);c.drawImage(bg,0,0,w,h);
+  function pin(x,z,label,emoji,color){var px=(x+HALF)/(HALF*2)*w,py=(z+HALF)/(HALF*2)*h;c.fillStyle=color;c.strokeStyle='#fff';c.lineWidth=2;c.beginPath();c.arc(px,py,9,0,Math.PI*2);c.fill();c.stroke();c.font='bold 18px Arial';c.textAlign='center';c.fillText(emoji,px,py+6);c.font='bold 13px Arial';c.lineWidth=3;c.strokeStyle='#111';c.strokeText(label,px,py-13);c.fillStyle='#fff';c.fillText(label,px,py-13);}
+  LM.forEach(function(l){pin(l.tx,l.tz,l.name,l.name==='Hospital'?'🏥':(l.name==='Delegacia'?'🚓':'📍'),l.name==='Hospital'?'#dc2626':(l.name==='Delegacia'?'#2589ff':'#b88732'));});
+  pin(500,-180,'Praia','🏖️','#d8b56a');pin(HOME.gx,HOME.gz,'Casa','🏠','#35b9dc');
+  pin(G.mounted?B.x:P.x,G.mounted?B.z:P.z,'Você','🛵','#08bcd4');
+ }
+ mini.addEventListener('click',function(){drawBig();wrap.style.display='flex';});
+})();
 
 /* ---------- controles ---------- */
 var IN = { jx: 0, jy: 0, kx: 0, ky: 0, a: false, b: false, r: false, ka: false, kb: false };
