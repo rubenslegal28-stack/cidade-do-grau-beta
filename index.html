@@ -998,7 +998,7 @@ function animatePerson(pp, speed, dt, air) {
     h.rotation.z = -body.rotation.z * 0.6;
   }
 }
-function animateSwim(pp,dt,moving){var t=pp.an.t,rate=moving?1:0.35,cycle=t*4.4;pp.armL.rotation.x=-0.25+Math.sin(cycle)*1.05*rate;pp.armR.rotation.x=-0.25+Math.sin(cycle+Math.PI)*1.05*rate;pp.armL.rotation.z=-0.42+Math.cos(cycle)*0.20;pp.armR.rotation.z=0.42-Math.cos(cycle+Math.PI)*0.20;pp.legL.rotation.x=Math.sin(cycle+Math.PI)*0.48*rate;pp.legR.rotation.x=Math.sin(cycle)*0.48*rate;pp.body.rotation.x=0.02+Math.sin(cycle*2)*0.025;pp.body.position.y=0.02+Math.sin(cycle*2)*0.025;for(var i=0;i<pp.heads.length;i++){pp.heads[i].rotation.x=-0.12;}}
+function animateSwim(pp,dt,moving){var t=pp.an.t,rate=moving?1:0.22,cycle=t*5.0,left=Math.sin(cycle),right=Math.sin(cycle+Math.PI);pp.armL.rotation.x=-0.18+left*0.92*rate;pp.armR.rotation.x=-0.18+right*0.92*rate;pp.armL.rotation.z=-0.38+left*0.10;pp.armR.rotation.z=0.38-right*0.10;pp.legL.rotation.x=left*0.72*rate;pp.legR.rotation.x=right*0.72*rate;pp.body.rotation.x=0.015+Math.sin(cycle*2)*0.018;pp.body.position.y=0.015+Math.sin(cycle*2)*0.018;for(var i=0;i<pp.heads.length;i++){pp.heads[i].rotation.x=-0.12;}}
 function resetPose(pp) {
   pp.body.position.set(0, 0, 0); pp.body.rotation.set(0, 0, 0);
   pp.legL.rotation.set(0, 0, 0); pp.legR.rotation.set(0, 0, 0); pp.armL.rotation.set(0, 0, 0); pp.armR.rotation.set(0, 0, 0);
